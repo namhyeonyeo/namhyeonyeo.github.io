@@ -1,0 +1,132 @@
+{
+  "slug": "custom-dns-dr-failover",
+  "order": 6,
+  "title": "Custom CoreDNS / 운영 붕괴 시 DR DNS로 넘어가는 경로 만들기",
+  "period": "2026.06",
+  "type": "PRODUCTION PROJECT",
+  "summary": "업무 파드가 중앙 API 게이트웨이를 FQDN으로 부르는데, 그 이름을 풀어주는 곳이 운영 DNS 하나뿐이었습니다. 운영이 내려가면 파드는 계속 죽은 사이트 주소를 받습니다. 클러스터 안에 CoreDNS를 하나 더 세워 upstream만 DR DNS로 두고, 필요한 워크로드만 그쪽을 보게 했습니다.",
+  "context": [
+    "워크로드 클러스터의 업무 파드가 API를 총괄하는 게이트웨이 서버를 FQDN으로 호출합니다. 그 이름은 kube-dns를 거쳐 운영 사이트 DNS에서 풀리고, 운영 사이트의 주소로 답이 돌아옵니다.",
+    "DR 사이트에는 같은 이름에 대해 다른 주소를 답해 주는 DNS가 따로 있습니다. 다만 클러스터 안에서 그쪽을 볼 수 있는 경로가 없었습니다."
+  ],
+  "problem": [
+    "운영 사이트가 내려가도 파드의 resolver는 그대로입니다. 이름은 계속 풀리고, 돌아오는 주소만 더 이상 서비스하지 않는 주소입니다. 애플리케이션 입장에서는 DNS 실패가 아니라 연결 실패로 보이기 때문에 원인이 늦게 드러납니다.",
+    "전환을 하려면 그 시점에 누군가 설정을 바꿔야 하는데, 그 '누군가'와 '설정'이 정해져 있지 않았습니다."
+  ],
+  "constraints": [
+    "폐쇄망 · 내부 레지스트리 · FIPS 검증 이미지",
+    "kube-dns는 클러스터 전체가 공유 — 일부 워크로드만 옮겨야 함",
+    "리소스는 GitOps(ArgoCD)로만 배포"
+  ],
+  "role": [
+    "kube-dns upstream 변경과 별도 resolver 추가안을 비교해 영향 범위 기준으로 선택",
+    "Corefile zone 분리 설계 — 내부 이름은 kube-dns 위임, 외부 이름만 DR DNS forward",
+    "Deployment / Service / ConfigMap 작성 및 ArgoCD Application으로 배포",
+    "업무 StatefulSet에 dnsConfig 연결, 도구 파드에서 양쪽 resolver 응답 비교 검증",
+    "전환 절차와 남은 취약점을 runbook으로 정리"
+  ],
+  "architecture": {
+    "asIs": {
+      "label": "AS-IS",
+      "mermaid": "flowchart LR\n  POD[\"업무 Pod\"] --> KDNS[\"kube-dns\"]\n  KDNS --> PROD[\"운영 사이트 DNS\"]\n  PROD -->|A record| PAPI[\"운영 API Gateway\"]\n  DR[\"DR 사이트 DNS\"] -.->|경로 없음| POD",
+      "caption": "이름을 풀어주는 곳이 운영 DNS 하나뿐입니다. 운영이 내려가도 resolver는 그대로라 계속 죽은 주소를 답합니다."
+    },
+    "toBe": {
+      "label": "TO-BE",
+      "mermaid": "flowchart LR\n  POD[\"업무 Pod (dnsConfig)\"] --> CDNS[\"custom-dns (CoreDNS)\"]\n  CDNS -->|cluster.local · arpa| KDNS[\"kube-dns\"]\n  CDNS -->|. 나머지 전부| DR[\"DR 사이트 DNS\"]\n  DR -->|A record| DAPI[\"DR API Gateway\"]\n  OTHER[\"그 외 Pod\"] --> KDNS\n  KDNS --> PROD[\"운영 사이트 DNS\"]",
+      "caption": "resolver를 하나 더 두고 지정한 워크로드만 그쪽을 보게 합니다. 나머지 파드는 kube-dns를 그대로 씁니다."
+    },
+    "notes": [
+      "`cluster.local` / `in-addr.arpa` / `ip6.arpa`는 kube-dns로 되돌려 보냅니다. 이 위임이 없으면 이 resolver를 쓰는 파드만 Service 디스커버리가 깨집니다.",
+      "Service ClusterIP를 고정했습니다. 소비 측 워크로드가 그 주소를 dnsConfig에 들고 있어서, resolver를 지웠다 다시 만들어도 소비 측 매니페스트를 건드리지 않습니다.",
+      "공개 매니페스트의 주소와 FQDN은 documentation 대역으로 치환했습니다."
+    ]
+  },
+  "decisions": [
+    {
+      "label": "kube-dns upstream을 바꾸지 않고 resolver를 하나 더 둔다",
+      "text": "kube-dns의 forward 대상을 DR로 바꾸는 쪽이 파일 한 줄로 끝나긴 합니다. 다만 kube-dns는 클러스터 전체가 공유하기 때문에 그 한 줄이 모든 네임스페이스를 동시에 옮깁니다. 운영에 남아 있어야 하는 워크로드까지 같이 넘어갑니다. 전환 단위를 워크로드로 두려고 resolver를 분리했습니다."
+    },
+    {
+      "label": "필요해지기 전에 미리 띄워 둔다",
+      "text": "이 resolver는 자기를 바라보지 않는 파드에게는 아무 영향이 없습니다. 그래서 평시에 띄워 둘 수 있고, 띄워 두는 편이 낫습니다. 장애 시점에 배포하면 레지스트리 pull, 스케줄링, Corefile 첫 검증을 전부 그 순간에 하게 됩니다. 미리 올려두면 전환 작업은 소비 측 Pod template 수정 하나로 줄어듭니다."
+    },
+    {
+      "label": "resolver Pod는 dnsPolicy: Default로 둔다",
+      "text": "기본값인 ClusterFirst로 두면 CoreDNS가 자기 forward 대상을 kube-dns를 통해 풀게 됩니다. upstream 설정이 잘못되면 질의가 되돌아오는 형태가 될 수 있습니다. Default로 두어 노드의 resolv.conf를 쓰게 했습니다."
+    },
+    {
+      "label": "cache 30은 그대로 둔다",
+      "text": "캐시를 줄이면 전환이 빨라지지만 upstream 질의량이 늘어납니다. 이 전환은 초 단위로 반복되는 동작이 아니라 의도적으로 한 번 수행하는 작업이라, 최대 30초 정도의 stale 응답을 받아들이고 캐시를 유지했습니다. 대신 그 30초를 runbook에 전환 소요시간으로 적어 두었습니다."
+    },
+    {
+      "label": "배포 경로는 GitOps로 고정한다",
+      "text": "Corefile 한 줄이 곧 스위치입니다. 장애 상황에서 손으로 고칠 수 있게 두면 무엇이 언제 바뀌었는지 사후에 알 수 없습니다. ArgoCD Application으로만 배포해 변경 이력과 롤백을 플랫폼의 나머지와 같은 방식으로 남겼습니다."
+    }
+  ],
+  "implementation": [
+    "ConfigMap — Corefile에 zone 분리 (`cluster.local` / `arpa` → kube-dns, `.` → DR DNS)",
+    "Service — ClusterIP 고정, UDP/TCP 53 + metrics 9153, prometheus scrape 어노테이션",
+    "Deployment — 내부 레지스트리의 FIPS CoreDNS 이미지, `/health`(8080) liveness · `/ready`(8181) readiness, readOnlyRootFilesystem, capabilities `ALL` drop + `NET_BIND_SERVICE`, ConfigMap read-only 마운트, podAntiAffinity",
+    "ArgoCD Application으로 클러스터별 배포 — 세 리소스 모두 tracking-id 어노테이션 보유",
+    "업무 StatefulSet에 `dnsPolicy: None` + `dnsConfig.nameservers`로 연결 (search 목록은 직접 명시)"
+  ],
+  "validation": [
+    "`kubectl get po,cm,svc -n <ns> | grep custom`로 세 리소스와 고정 ClusterIP 확인",
+    "Deployment `readyReplicas: 1` 확인 — 다만 이건 readiness probe 통과일 뿐 upstream 응답 여부는 아님",
+    "별도 도구 파드에서 게이트웨이 FQDN을 custom-dns로 질의 — 소비 측 캐시가 섞이지 않게 관계없는 파드에서 수행",
+    "같은 이름을 kube-dns로도 질의해 두 응답이 서로 다른지 비교 — 같으면 upstream이 실제로 갈리지 않은 것",
+    "`kubernetes.default.svc.cluster.local`을 custom-dns로 질의해 내부 이름 위임이 살아 있는지 확인",
+    "소비 파드의 `/etc/resolv.conf`에 custom-dns ClusterIP가 들어갔는지 확인 — 롤 전에는 반영되지 않음",
+    "`:9153/metrics`에서 `coredns_forward_healthcheck_broken_total` 노출 확인"
+  ],
+  "outcome": [
+    "운영 사이트가 내려갔을 때 DR 쪽 주소를 받을 수 있는 경로가 클러스터 안에 생겼습니다. 전환 단위가 클러스터 전체가 아니라 워크로드라서, 옮겨야 하는 것만 옮깁니다.",
+    "전환 작업이 '그 시점에 누군가 DNS를 만진다'에서 'Git에서 Pod template 한 블록을 바꾸고 롤한다'로 바뀌었습니다. 절차와 확인 항목, 롤백까지 runbook에 적혀 있습니다.",
+    "남은 취약점을 그대로 적어 두었습니다. `replicas: 1`이라 페일오버 경로 위에 단일 장애점이 하나 있습니다. anti-affinity 규칙은 이미 복수 replica를 전제로 써 두었고, replica 증설과 PodDisruptionBudget이 다음 작업입니다.",
+    "합성 점검이 없습니다. 메트릭은 수집되지만 주기적으로 이름을 풀어 응답을 확인하는 감시가 없어서, upstream이 끊어진 상태는 훈련 때만 드러납니다."
+  ],
+  "technologies": [
+    "Kubernetes",
+    "CoreDNS",
+    "kube-dns",
+    "DNS",
+    "ArgoCD",
+    "GitOps",
+    "Prometheus",
+    "DR / Failover",
+    "air-gapped"
+  ],
+  "related_cases": [],
+  "related_repository": "",
+  "evidence_links": [
+    {
+      "label": "Design overview / 설계와 sanitization 기준",
+      "path": "evidence/08-custom-dns-dr-failover/README.md"
+    },
+    {
+      "label": "Corefile (ConfigMap)",
+      "path": "evidence/08-custom-dns-dr-failover/manifests/configmap-corefile.yaml"
+    },
+    {
+      "label": "Service — pinned ClusterIP",
+      "path": "evidence/08-custom-dns-dr-failover/manifests/service.yaml"
+    },
+    {
+      "label": "Deployment — probes / security context",
+      "path": "evidence/08-custom-dns-dr-failover/manifests/deployment.yaml"
+    },
+    {
+      "label": "Consumer dnsConfig 연결 예시",
+      "path": "evidence/08-custom-dns-dr-failover/manifests/consumer-dnsconfig.yaml"
+    },
+    {
+      "label": "Validation procedure",
+      "path": "evidence/08-custom-dns-dr-failover/docs/validation.md"
+    },
+    {
+      "label": "Failover runbook — 전환 / 롤백 / 남은 취약점",
+      "path": "evidence/08-custom-dns-dr-failover/docs/failover-runbook.md"
+    }
+  ]
+}

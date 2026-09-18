@@ -1,0 +1,40 @@
+# Sanitized. 10.96.0.53 stands in for the pinned ClusterIP of this resolver.
+#
+# The ClusterIP is pinned on purpose: consuming workloads carry it in
+# spec.dnsConfig.nameservers, so it must survive a delete/recreate of the
+# Service without an edit to every consumer manifest.
+apiVersion: v1
+kind: Service
+metadata:
+  name: custom-dns-svc
+  namespace: app-ns
+  labels:
+    kubernetes.io/cluster-service: 'true'
+    pcloud: custom-dns
+  annotations:
+    argocd.argoproj.io/tracking-id: custom-dns-workload-001:/Service:app-ns/custom-dns-svc
+    prometheus.io/port: '9153'
+    prometheus.io/scrape: 'true'
+spec:
+  type: ClusterIP
+  clusterIP: 10.96.0.53
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+    - IPv4
+  ipFamilyPolicy: SingleStack
+  selector:
+    pcloud: custom-dns
+  sessionAffinity: None
+  ports:
+    - name: dns
+      port: 53
+      protocol: UDP
+      targetPort: 53
+    - name: dns-tcp
+      port: 53
+      protocol: TCP
+      targetPort: 53
+    - name: metrics
+      port: 9153
+      protocol: TCP
+      targetPort: 9153

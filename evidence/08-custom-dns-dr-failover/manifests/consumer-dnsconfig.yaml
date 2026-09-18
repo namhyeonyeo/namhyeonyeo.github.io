@@ -1,0 +1,35 @@
+# How a consuming workload attaches to this resolver.
+# Illustrative shape, not a copy of a customer manifest.
+#
+# Only the Pod template changes: dnsPolicy: None plus an explicit nameserver.
+# The application image, Service and Ingress are untouched, so attaching or
+# detaching a workload is a template edit, not a redesign.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: sample-gateway
+  namespace: app-ns
+spec:
+  serviceName: sample-gateway
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sample-gateway
+  template:
+    metadata:
+      labels:
+        app: sample-gateway
+    spec:
+      dnsPolicy: None
+      dnsConfig:
+        nameservers:
+          - 10.96.0.53          # custom-dns-svc ClusterIP (pinned)
+        # dnsPolicy: None drops the injected search list, so it has to be
+        # restated here or short in-cluster names stop resolving.
+        searches:
+          - app-ns.svc.cluster.local
+          - svc.cluster.local
+          - cluster.local
+      containers:
+        - name: gateway
+          image: registry.internal/sample-gateway:1.0.0
