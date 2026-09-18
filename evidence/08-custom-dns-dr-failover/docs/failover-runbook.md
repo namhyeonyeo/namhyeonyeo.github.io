@@ -5,11 +5,17 @@ addresses.
 
 ## What this changes and what it does not
 
-Switching the resolver changes **which IP a name resolves to**. It does not
-move data, does not fail over a database, and does not repoint anything that
-holds a hardcoded IP instead of an FQDN. Any consumer that bypasses DNS is
-outside what this mechanism can do — that is worth stating before a drill,
-not during one.
+Switching the resolver changes **which IP a name resolves to, for Pods that
+point at this resolver**. It does not move data, does not fail over a
+database, and does not repoint anything that holds a hardcoded IP instead of
+an FQDN.
+
+It also does not move the other consumers of the same gateway. That server is
+a shared API entry point — VM-hosted systems and the EAI integration path
+call through it too, resolving through their own resolvers. Running this
+procedure moves the Kubernetes share of the traffic and nothing else. Stating
+that before a drill is the difference between a partial failover you planned
+and one you discover.
 
 ## Preconditions
 
@@ -59,3 +65,7 @@ for.
   answer. Until that exists, a broken upstream is only visible during a drill.
 - **Drill cadence.** A failover path that is never exercised is a claim, not
   a capability.
+- **No cross-platform sequencing.** The order in which the Kubernetes-side
+  and VM/EAI-side consumers switch is not written down anywhere, and the two
+  are owned by different teams. Until that sequence exists, a site failover
+  has a window where half the callers are pointed at each site.

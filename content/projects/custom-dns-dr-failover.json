@@ -4,13 +4,15 @@
   "title": "Custom CoreDNS / 운영 붕괴 시 DR DNS로 넘어가는 경로 만들기",
   "period": "2026.06",
   "type": "PRODUCTION PROJECT",
-  "summary": "업무 파드가 중앙 API 게이트웨이를 FQDN으로 부르는데, 그 이름을 풀어주는 곳이 운영 DNS 하나뿐이었습니다. 운영이 내려가면 파드는 계속 죽은 사이트 주소를 받습니다. 클러스터 안에 CoreDNS를 하나 더 세워 upstream만 DR DNS로 두고, 필요한 워크로드만 그쪽을 보게 했습니다.",
+  "summary": "업무 파드가 부르는 중앙 API 게이트웨이는 Kubernetes 전용 컴포넌트가 아니라, VM 기반 서비스와 EAI 연계까지 함께 받는 전사 공용 진입점입니다. 그 이름을 풀어주는 곳이 운영 DNS 하나뿐이라, 운영이 내려가면 파드는 계속 죽은 사이트 주소를 받습니다. 클러스터 안에 CoreDNS를 하나 더 세워 upstream만 DR DNS로 두고, 필요한 워크로드만 그쪽을 보게 했습니다.",
   "context": [
     "워크로드 클러스터의 업무 파드가 API를 총괄하는 게이트웨이 서버를 FQDN으로 호출합니다. 그 이름은 kube-dns를 거쳐 운영 사이트 DNS에서 풀리고, 운영 사이트의 주소로 답이 돌아옵니다.",
+    "이 게이트웨이는 컨테이너 워크로드만 쓰는 서버가 아닙니다. VM으로 떠 있는 기존 업무 시스템의 API도 같은 서버가 받고, 금융권에서 계정계·정보계를 잇는 EAI 연계 호출도 이 서버를 거칩니다. Kubernetes는 그 소비자 중 하나일 뿐입니다.",
     "DR 사이트에는 같은 이름에 대해 다른 주소를 답해 주는 DNS가 따로 있습니다. 다만 클러스터 안에서 그쪽을 볼 수 있는 경로가 없었습니다."
   ],
   "problem": [
     "운영 사이트가 내려가도 파드의 resolver는 그대로입니다. 이름은 계속 풀리고, 돌아오는 주소만 더 이상 서비스하지 않는 주소입니다. 애플리케이션 입장에서는 DNS 실패가 아니라 연결 실패로 보이기 때문에 원인이 늦게 드러납니다.",
+    "공용 진입점이라 이 이름 하나에 컨테이너와 VM, EAI 연계가 함께 걸려 있습니다. 반대로 말하면 어느 한 플랫폼만 전환해서는 끝나지 않고, 각 소비자 쪽에 각자의 전환 수단이 있어야 합니다. 클러스터 쪽에는 그 수단이 없었습니다.",
     "전환을 하려면 그 시점에 누군가 설정을 바꿔야 하는데, 그 '누군가'와 '설정'이 정해져 있지 않았습니다."
   ],
   "constraints": [
@@ -28,17 +30,18 @@
   "architecture": {
     "asIs": {
       "label": "AS-IS",
-      "mermaid": "flowchart LR\n  POD[\"업무 Pod\"] --> KDNS[\"kube-dns\"]\n  KDNS --> PROD[\"운영 사이트 DNS\"]\n  PROD -->|A record| PAPI[\"운영 API Gateway\"]\n  DR[\"DR 사이트 DNS\"] -.->|경로 없음| POD",
-      "caption": "이름을 풀어주는 곳이 운영 DNS 하나뿐입니다. 운영이 내려가도 resolver는 그대로라 계속 죽은 주소를 답합니다."
+      "mermaid": "flowchart LR\n  POD[\"업무 Pod\"] --> KDNS[\"kube-dns\"]\n  VM[\"VM 업무 시스템 · EAI 연계\"] --> PROD[\"운영 사이트 DNS\"]\n  KDNS --> PROD\n  PROD -->|A record| PAPI[\"운영 API Gateway (공용 진입점)\"]\n  DR[\"DR 사이트 DNS\"] -.->|경로 없음| POD",
+      "caption": "게이트웨이는 컨테이너와 VM·EAI 연계가 함께 쓰는 공용 진입점인데, 이름을 풀어주는 곳은 운영 DNS 하나뿐입니다. 운영이 내려가도 resolver는 그대로라 계속 죽은 주소를 답합니다."
     },
     "toBe": {
       "label": "TO-BE",
-      "mermaid": "flowchart LR\n  POD[\"업무 Pod (dnsConfig)\"] --> CDNS[\"custom-dns (CoreDNS)\"]\n  CDNS -->|cluster.local · arpa| KDNS[\"kube-dns\"]\n  CDNS -->|. 나머지 전부| DR[\"DR 사이트 DNS\"]\n  DR -->|A record| DAPI[\"DR API Gateway\"]\n  OTHER[\"그 외 Pod\"] --> KDNS\n  KDNS --> PROD[\"운영 사이트 DNS\"]",
-      "caption": "resolver를 하나 더 두고 지정한 워크로드만 그쪽을 보게 합니다. 나머지 파드는 kube-dns를 그대로 씁니다."
+      "mermaid": "flowchart LR\n  POD[\"업무 Pod (dnsConfig)\"] --> CDNS[\"custom-dns (CoreDNS)\"]\n  CDNS -->|cluster.local · arpa| KDNS[\"kube-dns\"]\n  CDNS -->|. 나머지 전부| DR[\"DR 사이트 DNS\"]\n  DR -->|A record| DAPI[\"DR API Gateway\"]\n  OTHER[\"그 외 Pod\"] --> KDNS\n  KDNS --> PROD[\"운영 사이트 DNS\"]\n  VM[\"VM 업무 시스템 · EAI 연계\"] -.->|별도 resolver · 이번 범위 밖| PROD",
+      "caption": "resolver를 하나 더 두고 지정한 워크로드만 그쪽을 보게 합니다. 나머지 파드는 kube-dns를 그대로 쓰고, 같은 게이트웨이를 쓰는 VM·EAI 구간은 자기 resolver를 써서 이 작업의 범위 밖입니다."
     },
     "notes": [
       "`cluster.local` / `in-addr.arpa` / `ip6.arpa`는 kube-dns로 되돌려 보냅니다. 이 위임이 없으면 이 resolver를 쓰는 파드만 Service 디스커버리가 깨집니다.",
       "Service ClusterIP를 고정했습니다. 소비 측 워크로드가 그 주소를 dnsConfig에 들고 있어서, resolver를 지웠다 다시 만들어도 소비 측 매니페스트를 건드리지 않습니다.",
+      "이 resolver가 바꾸는 것은 클러스터 안에서 보는 이름뿐입니다. 같은 게이트웨이를 쓰는 VM 쪽 소비자와 EAI 연계 구간은 각자의 resolver를 거치므로 함께 넘어가지 않습니다.",
       "공개 매니페스트의 주소와 FQDN은 documentation 대역으로 치환했습니다."
     ]
   },
@@ -62,6 +65,10 @@
     {
       "label": "배포 경로는 GitOps로 고정한다",
       "text": "Corefile 한 줄이 곧 스위치입니다. 장애 상황에서 손으로 고칠 수 있게 두면 무엇이 언제 바뀌었는지 사후에 알 수 없습니다. ArgoCD Application으로만 배포해 변경 이력과 롤백을 플랫폼의 나머지와 같은 방식으로 남겼습니다."
+    },
+    {
+      "label": "전환 범위를 '클러스터가 보는 이름'까지로 못 박는다",
+      "text": "게이트웨이가 공용이라 DNS를 건드리면 영향이 어디까지 가는지 먼저 정리해야 했습니다. 이 resolver는 클러스터 안에서만 조회되고, VM 쪽 소비자나 EAI 연계 구간은 자기 resolver를 그대로 씁니다. 즉 이 작업으로 전사 전환이 되는 것이 아니라 Kubernetes 쪽 몫이 준비되는 것입니다. 훈련 때 이 구분이 없으면 '넘어간 줄 알았는데 절반만 넘어간' 상태가 됩니다."
     }
   ],
   "implementation": [
@@ -83,6 +90,7 @@
   "outcome": [
     "운영 사이트가 내려갔을 때 DR 쪽 주소를 받을 수 있는 경로가 클러스터 안에 생겼습니다. 전환 단위가 클러스터 전체가 아니라 워크로드라서, 옮겨야 하는 것만 옮깁니다.",
     "전환 작업이 '그 시점에 누군가 DNS를 만진다'에서 'Git에서 Pod template 한 블록을 바꾸고 롤한다'로 바뀌었습니다. 절차와 확인 항목, 롤백까지 runbook에 적혀 있습니다.",
+    "범위는 분명히 해 두었습니다. 이 작업이 바꾸는 것은 클러스터 안에서 보는 이름뿐입니다. 같은 게이트웨이를 쓰는 VM 쪽 소비자와 EAI 연계 구간은 각자의 resolver를 쓰므로 여기서 함께 움직이지 않습니다. 사이트 단위 전환에서는 이 경로가 전체 절차의 한 조각입니다.",
     "남은 취약점을 그대로 적어 두었습니다. `replicas: 1`이라 페일오버 경로 위에 단일 장애점이 하나 있습니다. anti-affinity 규칙은 이미 복수 replica를 전제로 써 두었고, replica 증설과 PodDisruptionBudget이 다음 작업입니다.",
     "합성 점검이 없습니다. 메트릭은 수집되지만 주기적으로 이름을 풀어 응답을 확인하는 감시가 없어서, upstream이 끊어진 상태는 훈련 때만 드러납니다."
   ],
@@ -91,6 +99,8 @@
     "CoreDNS",
     "kube-dns",
     "DNS",
+    "API Gateway",
+    "EAI 연계",
     "ArgoCD",
     "GitOps",
     "Prometheus",

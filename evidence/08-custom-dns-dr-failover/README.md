@@ -6,6 +6,14 @@
 ## Problem
 
 A workload in the production cluster reached a central API gateway by FQDN.
+
+That gateway is not a Kubernetes component. It is the shared API entry point
+for the site: VM-hosted business systems call through it as well, and in this
+sector the enterprise integration (EAI) traffic between core and peripheral
+systems goes through the same server. Kubernetes is one consumer among
+several — which is why the cluster does not get to decide the gateway's
+address, only which resolver it asks about the name.
+
 That name was resolved by the production-site DNS, so the name and the site
 were bound together: if the production site went down, every Pod kept asking
 the production resolver for an address in a site that was no longer serving.
@@ -32,6 +40,14 @@ view:
 
 Scope of the switch is therefore per workload, decided in that workload's Pod
 template, and kube-dns is left alone.
+
+## Scope boundary
+
+This resolver changes the name-to-address mapping **as seen from inside the
+cluster**, and nothing else. The VM-side consumers of the same gateway, and
+the EAI integration path, resolve through their own resolvers and do not move
+with it. A site-level failover is a larger procedure; this is the Kubernetes
+share of it, prepared in advance so it is not improvised on the day.
 
 ## Why it is deployed before it is needed
 
