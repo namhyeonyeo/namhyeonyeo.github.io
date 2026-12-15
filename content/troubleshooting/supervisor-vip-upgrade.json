@@ -1,0 +1,54 @@
+{
+  "slug": "supervisor-vip-upgrade",
+  "order": 8,
+  "title": "Supervisor 업그레이드 중 API 연결이 끊긴 이유",
+  "date": "2026.12",
+  "category": "Control plane / Networking",
+  "evidence_status": "장애 보고서 기반 회고 · 식별 정보 제외",
+  "environment": [
+    "vSphere Supervisor",
+    "etcd",
+    "WCP"
+  ],
+  "symptoms": [
+    "롤링 업그레이드 중 관리 VIP로 접속한 세션이 끊기고 Kubernetes API 요청이 거절됐습니다.",
+    "etcd 상태 조회에서 시간 초과와 리더 부재 메시지가 함께 관찰됐습니다."
+  ],
+  "investigation": [
+    "장애 보고서의 VM 교체 순서와 VIP 보유 상태, etcd 멤버별 진행 상태를 시간순으로 대조했습니다.",
+    "관리 네트워크 오류와 제어부 동기화 실패가 나타난 순서를 정리했습니다."
+  ],
+  "hypotheses": [
+    {
+      "label": "API 프로세스 자체의 문제인가?",
+      "text": "동일한 관리 주소를 두 VM이 보유해 연결 대상이 일정하지 않았습니다. 개별 VM 상태와 VIP 경로를 나눠 보아야 했습니다."
+    }
+  ],
+  "evidence": [
+    "기존 VM과 다른 컨트롤 플레인 VM에서 동일한 VIP 관측",
+    "교체 대상 한 대의 Raft term이 나머지 세 멤버보다 뒤처짐",
+    "해당 VM 격리 후 API 응답과 WCP 조정 작업 재개"
+  ],
+  "root_cause": "교체 대상 VM이 VIP를 계속 보유한 상태에서 관리 API 연결이 불안정해졌고, 기존 VM 정리에 필요한 WCP 작업도 진행되지 못했습니다. Raft term 차이만으로 별도 리더가 둘이었다고 판단할 수는 없습니다.",
+  "resolution": [
+    "지원 사례 기록상 기존 VM을 격리한 뒤 남은 멤버의 정족수와 VIP가 안정화됐습니다. 이 조치는 해당 사례의 복구 이력이며 일반적인 작업 지침으로 사용할 수 없습니다."
+  ],
+  "validation": [
+    "API 응답 복구, 기존 VM 정리, 롤링 업그레이드 완료와 Supervisor 정상 상태를 보고서에서 확인했습니다."
+  ],
+  "prevention": [
+    "변경 전 관리 주소와 DHCP 할당 범위의 중복 여부를 확인하고, 변경 중 VIP 보유 주체와 etcd 멤버십을 함께 기록하는 점검안을 정리했습니다."
+  ],
+  "lessons": [
+    "사용자가 접속하는 주소의 정상 여부와 업그레이드 컨트롤러의 진행 상태는 서로 영향을 줍니다. 두 관점을 같은 시간축에 두면 최초 이상과 후속 오류를 구별할 수 있습니다."
+  ],
+  "evidence_links": [],
+  "diagrams": [],
+  "card": {
+    "kind": "장애 회고",
+    "headline": "두 VM이 동시에 보유한 관리 VIP",
+    "symptom": "롤링 업그레이드가 멈추고 관리 API가 응답하지 않았습니다.",
+    "domain": "WCP · VIP · etcd",
+    "evidence": "VM 교체 순서와 VIP 보유 상태, API 회복 시각 대조"
+  }
+}

@@ -23,7 +23,7 @@ spec:
       dnsPolicy: None
       dnsConfig:
         nameservers:
-          - 10.96.0.53          # custom-dns-svc ClusterIP (pinned)
+          - 203.0.113.53          # custom-dns-svc ClusterIP (pinned)
         # dnsPolicy: None drops the injected search list, so it has to be
         # restated here or short in-cluster names stop resolving.
         searches:

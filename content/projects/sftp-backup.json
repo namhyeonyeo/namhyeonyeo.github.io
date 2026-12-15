@@ -1,0 +1,66 @@
+{
+  "slug": "sftp-backup",
+  "order": 2.5,
+  "title": "Avi 백업을 위한 Kubernetes SFTP 서비스 구축",
+  "period": "2026.11 – 12",
+  "type": "IMPLEMENTATION",
+  "summary": "공개키 인증은 성공했지만 백업 파일이 저장되지 않았습니다. SFTP 프로세스의 실행 계정과 NAS 쓰기 권한을 맞춘 뒤 Avi에서 수동 원격 백업에 성공했습니다.",
+  "context": [
+    "가상 어플라이언스의 설정 백업을 외부 저장소에 남기기 위해 VKS에 SFTP 수신 서비스를 구성했습니다."
+  ],
+  "problem": [
+    "로드밸런서의 TCP 점검은 백업 대상 디렉터리의 쓰기 권한을 확인하지 않습니다."
+  ],
+  "constraints": [
+    "외부 연결이 제한된 고객 환경",
+    "운영 데이터와 인증 정보는 공개 예시에서 제외"
+  ],
+  "role": [
+    "SFTP Helm 차트 구현과 로드밸런서에서 NAS까지의 전송 경로 검증을 담당했습니다."
+  ],
+  "architecture": {
+    "flow": {
+      "label": "검증 흐름",
+      "mermaid": "flowchart LR\n  A[\"Avi Controller\"] --> B[\"LoadBalancer\"] --> C[\"SFTP Pod\"] --> D[\"PVC / PV\"] --> E[\"NAS\"]",
+      "caption": "로드밸런서의 TCP 점검은 백업 대상 디렉터리의 쓰기 권한을 확인하지 않습니다."
+    },
+    "notes": []
+  },
+  "decisions": [
+    {
+      "label": "로그인과 파일 쓰기 분리",
+      "text": "서버 지문과 사용자 공개키를 먼저 확인했습니다. 로그인 이후 실패는 대상 경로와 NAS 권한을 기준으로 좁혔습니다."
+    },
+    {
+      "label": "배포 전에 경로 검사",
+      "text": "단일 폴더만 받던 차트가 하위 디렉터리를 거부했습니다. 스키마와 템플릿 양쪽에서 다단계 상대 경로를 허용하도록 수정했습니다."
+    }
+  ],
+  "implementation": [
+    "여러 정적 PV와 PVC를 차트 값으로 선언하고 볼륨별 마운트와 상대 경로를 검증하도록 구현했습니다.",
+    "선택적으로 실행하는 init container가 실제 UID/GID로 테스트 파일을 생성하고 지우도록 했습니다."
+  ],
+  "validation": [
+    "접속 지점에서 VIP 연결과 공개키 인증을 확인했습니다.",
+    "NAS 권한 조정 후 실제 송신자인 Avi Controller에서 수동 백업을 실행했습니다."
+  ],
+  "outcome": [
+    "수동 원격 백업 전송을 확인했습니다. 정기 실행과 백업본 복원은 별도 검증 항목입니다."
+  ],
+  "technologies": [
+    "Helm",
+    "VKS",
+    "SFTP",
+    "NFS",
+    "Avi",
+    "Argo CD"
+  ],
+  "related_cases": [],
+  "related_repository": "",
+  "evidence_links": [
+    {
+      "label": "점검 기준과 판정 예시",
+      "path": "evidence/sftp-backup/review.md"
+    }
+  ]
+}

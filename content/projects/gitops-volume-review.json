@@ -1,0 +1,64 @@
+{
+  "slug": "gitops-volume-review",
+  "order": 2.7,
+  "title": "배포 변경 전 CI/CD 볼륨 소유 관계 점검",
+  "period": "2026.12",
+  "type": "TOOLING / INVESTIGATION",
+  "summary": "Jenkins 재배포 중 PVC가 삭제 대기 상태로 바뀌었습니다. 차트별로 PVC 생성 주체를 비교하고, 네 가지 CI/CD 도구의 볼륨을 조회하는 Bash 스크립트를 작성했습니다.",
+  "context": [
+    "같은 네임스페이스에 여러 애플리케이션이 있어 이름만으로는 어느 볼륨을 이관할지 판단하기 어려웠습니다."
+  ],
+  "problem": [
+    "PV의 Retain은 PVC 객체의 삭제 요청을 막지 않습니다."
+  ],
+  "constraints": [
+    "외부 연결이 제한된 고객 환경",
+    "운영 데이터와 인증 정보는 공개 예시에서 제외"
+  ],
+  "role": [
+    "Helm 차트 분석, 대상 조회 스크립트 작성과 보존 정책 검토를 맡았습니다."
+  ],
+  "architecture": {
+    "flow": {
+      "label": "검증 흐름",
+      "mermaid": "flowchart LR\n  A[\"Chart / workload\"] --> B[\"PVC candidate\"] --> C[\"Bound PV\"] --> D[\"Review CSV\"]",
+      "caption": "PV의 Retain은 PVC 객체의 삭제 요청을 막지 않습니다."
+    },
+    "notes": []
+  },
+  "decisions": [
+    {
+      "label": "생성과 참조를 구분",
+      "text": "Jenkins와 SonarQube의 existingClaim 설정에서는 차트가 PVC 생성을 건너뜁니다. GitLab의 일부 StatefulSet은 복제본 단위로 PVC를 생성합니다."
+    },
+    {
+      "label": "삭제 요청 주체는 별도 확인",
+      "text": "보존 옵션만으로 원인을 확정할 수 없어 감사 로그의 요청자와 배포 시점의 렌더링 결과를 후속 확인 대상으로 남겼습니다."
+    }
+  ],
+  "implementation": [
+    "워크로드의 claimName, StatefulSet의 volumeClaimTemplates 명명 규칙, Argo CD 추적 정보와 인스턴스 레이블을 대조합니다.",
+    "kubectl 조회만 사용하고, 후보와 제외 목록을 분리해 검토할 수 있도록 했습니다."
+  ],
+  "validation": [
+    "차트 템플릿의 생성 조건을 비교했습니다. 이름 규칙으로 찾은 PVC는 검토 후보로만 취급합니다."
+  ],
+  "outcome": [
+    "조회 도구와 판정 기준을 마련했습니다. 삭제 원인 규명과 운영 이관 완료 여부는 확인 중입니다."
+  ],
+  "technologies": [
+    "Bash",
+    "kubectl",
+    "Argo CD",
+    "Helm",
+    "StatefulSet"
+  ],
+  "related_cases": [],
+  "related_repository": "",
+  "evidence_links": [
+    {
+      "label": "점검 기준과 판정 예시",
+      "path": "evidence/gitops-volume-review/review.md"
+    }
+  ]
+}

@@ -5,7 +5,7 @@
       "companyNote": "VMware · Dell 기반 엔터프라이즈 인프라 구축·운영 SI. 금융·공공 고객의 온프레미스 클라우드 플랫폼을 담당합니다.",
       "team": "Cloud / PaaS Platform",
       "role": "Cloud Platform Engineer / Container Platform Engineer",
-      "period": "2020.10 – 재직 중 (6년차)",
+      "period": "2020.10 – 재직 중 (6년 이상)",
       "summary": "금융·공공 고객의 온프레미스 Kubernetes 플랫폼을 구축하고 운영해 왔습니다. 클라우드를 쓸 수 없고 환경끼리 통신도 되지 않는 조건이 기본 전제입니다. 초기에는 Tanzu 기반 플랫폼 구축이 중심이었고, 이후 네트워크 구조 전환, GitOps 이관, 관측성 확장, 운영 자동화, 장애 RCA로 범위를 넓혔습니다.",
       "scale": {
         "title": "현재 담당 플랫폼",
@@ -41,7 +41,10 @@
         "enterprise-multitenant-kubernetes-platform",
         "ingress-observability-extension",
         "antrea-stable-egress",
-        "custom-dns-dr-failover"
+        "custom-dns-dr-failover",
+        "sftp-backup",
+        "gitops-volume-review",
+        "sealed-secret-recovery"
       ]
     }
   ],
@@ -54,14 +57,9 @@
   ],
   "education": [
     {
-      "name": "NEED_DATA — 국내 최종학력(학교/전공) 확인 필요",
-      "period": "NEED_DATA — 입학–졸업 시기 확인 필요",
-      "note": "NEED_DATA — 학위 구분 확인 필요"
-    },
-    {
       "name": "Institute of Technology Carlow · Aviation Electronics / Avionics",
       "period": "2014.10 – 2015.06",
-      "note": "NEED_DATA — 학위 과정 / 교환 / 연수 여부 확인 필요"
+      "note": ""
     }
   ]
 }

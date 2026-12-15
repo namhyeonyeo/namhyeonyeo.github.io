@@ -1,4 +1,4 @@
-# Sanitized. 10.96.0.53 stands in for the pinned ClusterIP of this resolver.
+# Sanitized. 203.0.113.53 stands in for the pinned ClusterIP of this resolver.
 #
 # The ClusterIP is pinned on purpose: consuming workloads carry it in
 # spec.dnsConfig.nameservers, so it must survive a delete/recreate of the
@@ -17,7 +17,7 @@ metadata:
     prometheus.io/scrape: 'true'
 spec:
   type: ClusterIP
-  clusterIP: 10.96.0.53
+  clusterIP: 203.0.113.53
   internalTrafficPolicy: Cluster
   ipFamilies:
     - IPv4

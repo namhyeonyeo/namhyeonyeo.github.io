@@ -6,8 +6,8 @@
   "nameKo": "여남현",
   "role": "Kubernetes Platform Engineer",
   "roleSecondary": "Platform Engineering · SRE · Cloud Infrastructure",
-  "tagline": "온프레미스 엔터프라이즈 환경에서 Kubernetes 플랫폼을 구축하고 운영하며, 구조 개선과 장애 분석을 이어왔습니다.",
-  "heroSecondary": "네트워크, GitOps, 관측성, 운영 정책과 자동화를 실제 운영 환경에서 개선해 왔습니다.",
+  "tagline": "망이 분리된 금융 환경에서 25개 Kubernetes 클러스터를 운영합니다.",
+  "heroSecondary": "서비스를 유지하며 배포 관리를 Git으로 옮기고, 백업 파일이 NAS에 기록될 때까지 네트워크와 스토리지를 함께 검증했습니다.",
   "availability": {
     "status": "이직 준비 중",
     "note": "재직 중 · 협의 후 입사 가능",
@@ -26,7 +26,7 @@
   ],
   "highlights": [
     {
-      "value": "6년차",
+      "value": "6년 이상",
       "label": "온프레미스 Kubernetes 구축·운영 · 2020.10~"
     },
     {
@@ -220,7 +220,6 @@
     }
   ],
   "contact": {
-    "email": "ynh0418@gmail.com",
     "github": "https://github.com/namhyeonyeo",
     "linkedin": "",
     "engineeringNotes": ""
@@ -228,7 +227,7 @@
   "resume": {
     "summary": "2020년 10월부터 금융·공공 고객의 온프레미스 Kubernetes 플랫폼을 구축하고 운영해 왔습니다. 망분리와 폐쇄망이 기본 전제인 환경에서 클러스터 lifecycle, Ingress·Egress 네트워크 구조, Storage 연동, GitOps 전환, Admission 정책, Autoscaling, 장애 RCA를 담당했습니다.",
     "downloadUrl": "",
-    "downloadNote": "국문 이력서 PDF 준비 중 · 고객사 실명은 PDF에만 포함"
+    "downloadNote": ""
   },
   "employer": {
     "name": "이테크시스템",

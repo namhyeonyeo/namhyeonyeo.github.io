@@ -32,7 +32,7 @@ own cache:
 
 ```bash
 kubectl exec -n ops-tools deploy/ops-tools -it -- \
-  nslookup api-gateway.apps.example.internal 10.96.0.53
+  nslookup api-gateway.apps.example.internal 203.0.113.53
 ```
 
 Expected: an A record served by the DR-site DNS. Compare against the same
@@ -40,7 +40,7 @@ query sent to the production resolver:
 
 ```bash
 kubectl exec -n ops-tools deploy/ops-tools -it -- \
-  nslookup api-gateway.apps.example.internal 10.96.0.10
+  nslookup api-gateway.apps.example.internal 203.0.113.10
 ```
 
 The two answers differing is the point of the build — it proves the second
@@ -54,7 +54,7 @@ for every Pod attached to this resolver.
 
 ```bash
 kubectl exec -n ops-tools deploy/ops-tools -it -- \
-  nslookup kubernetes.default.svc.cluster.local 10.96.0.53
+  nslookup kubernetes.default.svc.cluster.local 203.0.113.53
 ```
 
 Expected: the kube-dns answer, forwarded through.
@@ -65,14 +65,14 @@ Expected: the kube-dns answer, forwarded through.
 kubectl exec -n app-ns sample-gateway-0 -- cat /etc/resolv.conf
 ```
 
-Expected: `nameserver 10.96.0.53`. A workload that was rolled out before the
+Expected: `nameserver 203.0.113.53`. A workload that was rolled out before the
 `dnsConfig` change keeps the old resolv.conf until its Pod is recreated.
 
 ## 6. Metrics path
 
 ```bash
 kubectl exec -n ops-tools deploy/ops-tools -- \
-  curl -s http://10.96.0.53:9153/metrics | grep -E 'coredns_dns_requests_total|coredns_forward'
+  curl -s http://203.0.113.53:9153/metrics | grep -E 'coredns_dns_requests_total|coredns_forward'
 ```
 
 `coredns_forward_healthcheck_broken_total` rising is the signal that the

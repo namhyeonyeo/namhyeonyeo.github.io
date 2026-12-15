@@ -98,8 +98,8 @@ FQDN. This public copy substitutes documentation values throughout:
 | Original | Public |
 | --- | --- |
 | DR-site DNS server | `192.0.2.53` |
-| kube-dns ClusterIP | `10.96.0.10` |
-| custom-dns ClusterIP | `10.96.0.53` |
+| kube-dns ClusterIP | `203.0.113.10` |
+| custom-dns ClusterIP | `203.0.113.53` |
 | production answer for the gateway FQDN | `198.51.100.34` |
 | gateway FQDN | `api-gateway.apps.example.internal` |
 | namespace / cluster / ArgoCD Application names | generic equivalents |

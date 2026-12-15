@@ -1,5 +1,5 @@
 # Sanitized. Addresses are RFC 5737 / RFC 5737-style documentation values.
-#   10.96.0.10   = in-cluster kube-dns (CoreDNS) ClusterIP
+#   203.0.113.10   = in-cluster kube-dns (CoreDNS) ClusterIP
 #   192.0.2.53   = DR-site DNS server
 apiVersion: v1
 kind: ConfigMap
@@ -16,19 +16,19 @@ data:
         errors
         log
         cache 30
-        forward . 10.96.0.10
+        forward . 203.0.113.10
     }
 
     in-addr.arpa:53 {
         errors
         cache 30
-        forward . 10.96.0.10
+        forward . 203.0.113.10
     }
 
     ip6.arpa:53 {
         errors
         cache 30
-        forward . 10.96.0.10
+        forward . 203.0.113.10
     }
 
     # Everything else resolves against the DR-site DNS server. This is the

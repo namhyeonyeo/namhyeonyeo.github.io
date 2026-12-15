@@ -382,7 +382,7 @@ function page({ path, title, description, main, wide = false }) {
         <span class="theme-toggle-icon" aria-hidden="true"></span>
         <span class="theme-toggle-text" aria-hidden="true">Theme</span>
       </button>
-      <a class="header-cta" href="mailto:${esc(site.contact.email)}">Contact</a>
+      <a class="header-cta" href="${esc(site.contact.github)}">GitHub</a>
       <button type="button" id="nav-toggle" class="nav-toggle" aria-controls="site-nav" aria-expanded="false">
         <span class="nav-toggle-bars" aria-hidden="true"></span>
         <span class="nav-toggle-text">메뉴</span>
@@ -398,7 +398,6 @@ ${main}
   <p class="footer-links">
     <a href="${esc(site.contact.github)}">GitHub</a>
     ${site.contact.engineeringNotes ? `<a href="${esc(site.contact.engineeringNotes)}">Engineering Notes</a>` : ''}
-    <a href="mailto:${esc(site.contact.email)}">Email</a>
   </p>
   <p class="footer-note">Production 사례의 고객사 정보와 네트워크 식별자는 모두 제거했습니다.</p>
 </footer>
@@ -526,7 +525,6 @@ ${main.includes('class="mermaid"') ? `<script type="module">import mermaid from 
       <a class="cta-primary" href="${url('projects/')}">프로젝트 보기</a>
       <a class="cta-secondary" href="${url('troubleshooting/')}">장애 분석 읽기</a>
       <a href="${esc(site.contact.github)}">GitHub</a>
-      <a href="mailto:${esc(site.contact.email)}">Email</a>
     </p>
     ${availability}
   </div>
@@ -569,7 +567,7 @@ ${platformScope}
 <section class="home-section">
   <div class="section-kicker"><h2>Education · Certification · Contact</h2></div>
   ${field('Certification / 자격', `<ul class="bullets">${experience.certifications.map((c) => `<li>${esc(c.name)} · ${esc(c.date)}</li>`).join('')}</ul><p class="more"><a href="${url('experience/')}">Education 전체 보기</a></p>`)}
-  ${field('Contact / 연락처', `<ul class="bullets"><li>Email · <a href="mailto:${esc(site.contact.email)}">${esc(site.contact.email)}</a></li><li>GitHub · <a href="${esc(site.contact.github)}">${esc(site.contact.github)}</a></li></ul>`)}
+  ${field('Contact / 연락처', `<ul class="bullets"><li>GitHub · <a href="${esc(site.contact.github)}">${esc(site.contact.github)}</a></li></ul>`)}
 </section>`;
   page({ path: '', title: 'Home', main });
 }
