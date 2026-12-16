@@ -137,6 +137,10 @@
     {
       "label": "Failover runbook — 전환 / 롤백 / 남은 취약점",
       "path": "evidence/08-custom-dns-dr-failover/docs/failover-runbook.md"
+    },
+    {
+      "label": "별도 사례 · VKS 노드와 기본 CoreDNS의 상위 DNS 전환",
+      "path": "projects/vks-dns-migration/"
     }
   ]
 }

@@ -10,7 +10,7 @@
   "sourceStatus": "읽기 전용 · 합성 데이터로 공개본 검증",
   "problem": "DNS 서버를 바꿔도 DHCP 클라이언트가 새 주소를 받는 시점은 노드마다 다릅니다. 작업 시간 안에 자연 갱신될 노드와 별도 확인할 노드를 구분했습니다.",
   "lead": "DHCP Option 6 변경 시각과 작업 기한을 입력하면 IP별 마지막 임대 기록을 기준으로 다음 갱신 시각을 추정합니다.",
-  "history": "샌드박스에서 변경 절차를 시험한 뒤 Harbor와 Avi Controller의 DNS 설정을 전환했습니다. DHCP와 VKS는 환경별로 적용하고 있으며 전체 전환은 진행 중입니다.",
+  "history": "VKS DNS 서버 전환 작업에서 DHCP Option 6을 변경한 시각과 실제 작업 시작 시각을 기준으로 점검 순서를 정했습니다. 노드에 반영된 DNS와 CoreDNS가 사용하는 주소는 따로 확인했습니다.",
   "capabilities": [
     "ISC DHCP",
     "Option 6",
@@ -31,9 +31,14 @@
   ],
   "implementation": [
     "T1을 임대 기간의 절반으로 가정합니다. 서버가 지정한 갱신 주기나 클라이언트의 재시도에 따라 실제 시각은 달라질 수 있습니다. 무기한 임대는 예측에서 제외합니다.",
-    "표준 ISC DHCP IPv4 다중 행 형식과 GNU date를 사용합니다. column이 없는 환경에서는 탭으로 구분해 출력합니다."
+    "표준 ISC DHCP IPv4 다중 행 형식과 GNU date를 사용합니다. column이 없는 환경에서는 탭으로 구분해 출력합니다.",
+    "예를 들어 7일 임대에 기본 T1 비율을 가정하면 첫 갱신은 시작 후 84시간입니다. 변경 전에 갱신되면 기존 DNS를 다시 받을 수 있어 변경 이후의 첫 예상 갱신을 계산합니다."
   ],
   "evidence_links": [
+    {
+      "label": "VKS 환경별 적용 판단표",
+      "path": "evidence/vks-dns-migration/validation.md"
+    },
     {
       "label": "Bash 스크립트 원문",
       "path": "evidence/07-operations-toolkit/scripts/dhcp_lease_remain.sh"
@@ -46,5 +51,6 @@
       "label": "관련 절차 · DHCP 주소 충돌 점검",
       "path": "evidence/07-operations-toolkit/docs/dhcp-ip-conflict-check.md"
     }
-  ]
+  ],
+  "related_project": "vks-dns-migration"
 }

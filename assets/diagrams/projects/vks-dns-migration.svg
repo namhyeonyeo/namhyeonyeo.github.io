@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 418" role="img" aria-labelledby="vksdns-title"><title id="vksdns-title">VKS DNS 설정 전파와 요청 전달 경로</title><g font-family="Pretendard, Malgun Gothic, sans-serif">
+<text x="24" y="50" fill="var(--dg-accent-text,#0B5651)" font-size="21" font-weight="700">01   설정이 바뀌는 순서</text>
+<rect x="24" y="70" width="264" height="108" rx="9" fill="var(--dg-surface,#f6fafb)" stroke="var(--dg-line,#84a5a9)" stroke-width="1.4"/>
+<text x="156" y="114" text-anchor="middle" font-size="23" font-weight="700" fill="var(--dg-text,#0F172A)">DHCP Option 6</text>
+<text x="156" y="148" text-anchor="middle" font-size="18" font-weight="400" fill="var(--dg-text,#0F172A)">임대 갱신 시 전달</text>
+<path d="M297 124h40m-10 -8l10 8 -10 8" stroke="var(--dg-accent,#0F766E)" fill="none" stroke-width="2.5"/>
+<rect x="348" y="70" width="264" height="108" rx="9" fill="var(--dg-surface,#f6fafb)" stroke="var(--dg-line,#84a5a9)" stroke-width="1.4"/>
+<text x="480" y="114" text-anchor="middle" font-size="23" font-weight="700" fill="var(--dg-text,#0F172A)">VKS 노드</text>
+<text x="480" y="148" text-anchor="middle" font-size="18" font-weight="400" fill="var(--dg-text,#0F172A)">resolvectl로 확인</text>
+<path d="M621 124h40m-10 -8l10 8 -10 8" stroke="var(--dg-accent,#0F766E)" fill="none" stroke-width="2.5"/>
+<rect x="672" y="70" width="264" height="108" rx="9" fill="var(--dg-accent-tint,#f6fafb)" stroke="var(--dg-accent,#84a5a9)" stroke-width="1.4"/>
+<text x="804" y="114" text-anchor="middle" font-size="23" font-weight="700" fill="var(--dg-text,#0F172A)">새 CoreDNS Pod</text>
+<text x="804" y="148" text-anchor="middle" font-size="18" font-weight="400" fill="var(--dg-text,#0F172A)">resolv.conf 확인</text>
+<text x="24" y="252" fill="var(--dg-accent-text,#0B5651)" font-size="21" font-weight="700">02   질의가 전달되는 경로</text>
+<rect x="24" y="272" width="264" height="108" rx="9" fill="var(--dg-surface,#f6fafb)" stroke="var(--dg-line,#84a5a9)" stroke-width="1.4"/>
+<text x="156" y="316" text-anchor="middle" font-size="23" font-weight="700" fill="var(--dg-text,#0F172A)">업무 Pod</text>
+<text x="156" y="350" text-anchor="middle" font-size="18" font-weight="400" fill="var(--dg-text,#0F172A)">캐시되지 않은 이름</text>
+<path d="M297 326h40m-10 -8l10 8 -10 8" stroke="var(--dg-accent,#0F766E)" fill="none" stroke-width="2.5"/>
+<rect x="348" y="272" width="264" height="108" rx="9" fill="var(--dg-surface,#f6fafb)" stroke="var(--dg-line,#84a5a9)" stroke-width="1.4"/>
+<text x="480" y="316" text-anchor="middle" font-size="23" font-weight="700" fill="var(--dg-text,#0F172A)">클러스터 DNS</text>
+<text x="480" y="350" text-anchor="middle" font-size="18" font-weight="400" fill="var(--dg-text,#0F172A)">CoreDNS 전달 규칙</text>
+<path d="M621 326h40m-10 -8l10 8 -10 8" stroke="var(--dg-accent,#0F766E)" fill="none" stroke-width="2.5"/>
+<rect x="672" y="272" width="264" height="108" rx="9" fill="var(--dg-accent-tint,#f6fafb)" stroke="var(--dg-accent,#84a5a9)" stroke-width="1.4"/>
+<text x="804" y="316" text-anchor="middle" font-size="23" font-weight="700" fill="var(--dg-text,#0F172A)">상위 DNS</text>
+<text x="804" y="350" text-anchor="middle" font-size="18" font-weight="400" fill="var(--dg-text,#0F172A)">질의 목적지와 응답 확인</text>
+</g></svg>

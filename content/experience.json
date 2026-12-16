@@ -26,6 +26,7 @@
         "Kubernetes / VMware Tanzu(VKS) 기반 온프레미스 PaaS 구축 및 운영 — 폐쇄망 설치, 버전 업그레이드, 노드 롤링 교체",
         "Ingress 네트워크 구조 설계 및 전환 — Contour / Envoy에서 AKO / AVI(NSX ALB) 기반 구조로 이관",
         "Antrea Egress 기반 고정 Outbound Source IP 설계 — 노드 lifecycle과 외부 방화벽 정책 분리",
+        "VKS DNS 서버 전환 시 DHCP 갱신 대상 분류를 자동화하고 노드와 CoreDNS Pod의 DNS 설정 반영을 검증",
         "DR 전환용 CoreDNS resolver 설계 — kube-dns를 건드리지 않고 워크로드 단위로 DR DNS 경로 확보",
         "스토리지 어레이 교체를 위해 CSI 연결과 StorageClass를 점검하고, PVC 복원에 따른 서비스 재시작 영향을 확인한 뒤 PV 이관 완료",
         "Jumpbox 수동 관리 리소스를 GitLab + ArgoCD 기반 GitOps로 이관",
@@ -39,6 +40,7 @@
       "clients": "금융권, 공공, 게임 / 기술 엔터프라이즈 (공개 포트폴리오에서는 고객 식별정보를 제거합니다)",
       "projectRefs": [
         "avi-ako-ingress-migration",
+        "vks-dns-migration",
         "gitops-infrastructure-migration",
         "harbor-ha-replication",
         "enterprise-multitenant-kubernetes-platform",
