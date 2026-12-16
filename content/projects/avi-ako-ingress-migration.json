@@ -2,7 +2,7 @@
   "slug": "avi-ako-ingress-migration",
   "order": 1,
   "title": "Kubernetes Ingress Architecture Migration / 인그레스 아키텍처 전환",
-  "period": "2024.11 – 2025.02 / 2026 migration work",
+  "period": "2024.11 – 2025.02 · 2026.07 – 08 전환 작업",
   "type": "PRODUCTION PROJECT",
   "summary": "업무망과 통제망을 다른 Ingress 경로로 받아야 했는데, Contour/HTTPProxy 구조에서는 네트워크를 나누는 지점이 마땅치 않았습니다. 라우팅 정의를 AKO가 AVI Virtual Service로 옮기는 구조로 바꾸고 환경별로 순차 전환했습니다.",
   "context": [
@@ -85,7 +85,8 @@
     "ArgoCD"
   ],
   "related_cases": [
-    "supervisor-certificate-renewal"
+    "supervisor-certificate-renewal",
+    "avi-packet-buffer"
   ],
   "related_repository": "",
   "evidence_links": [

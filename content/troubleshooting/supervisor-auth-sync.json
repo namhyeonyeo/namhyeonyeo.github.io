@@ -1,0 +1,50 @@
+{
+  "slug": "supervisor-auth-sync",
+  "order": 10,
+  "title": "인증서를 갱신했는데 Supervisor 로그인이 실패한 이유",
+  "date": "2026.11 – 12",
+  "category": "Authentication / TLS",
+  "evidence_status": "운영 장애 회고 · 식별 정보 제거",
+  "environment": [
+    "vSphere Supervisor",
+    "cert-manager",
+    "NGINX",
+    "AuthProxy"
+  ],
+  "symptoms": [
+    "로드밸런서를 통한 Supervisor 로그인과 클러스터 컨텍스트 접근에 실패했습니다."
+  ],
+  "investigation": [
+    "인증서 발급 결과와 Kubernetes Secret의 갱신 여부를 먼저 확인했습니다.",
+    "각 컨트롤 플레인 VM에서 프록시가 참조하는 인증서의 만료 시각을 비교했습니다."
+  ],
+  "hypotheses": [
+    {
+      "label": "신규 인증서 발급이 실패했을까?",
+      "text": "Secret에는 새 인증서가 있었지만 세 VM의 로컬 파일에는 만료된 인증서가 남아 있었습니다."
+    }
+  ],
+  "evidence": [
+    "Secret에는 새 인증서가 있었지만 세 VM의 로컬 파일에는 만료된 인증서가 남아 있었습니다."
+  ],
+  "root_cause": "인증서 변경이 로컬 파일에 동기화되지 않아 프록시가 이전 인증서로 인증 서비스에 접속하면서 TLS 인증이 실패한 것으로 판단했습니다.",
+  "resolution": [
+    "벤더 지원 절차에 따라 인증 자료를 동기화하고 관련 인증 컴포넌트를 재시작했습니다."
+  ],
+  "validation": [
+    "로그인 장애 조치를 완료했습니다. 호스트의 kubelet 인증서 갱신 이벤트는 별개 이슈로 추적했습니다."
+  ],
+  "prevention": [
+    "인증서 점검 시 발급 결과, 각 인스턴스의 실제 참조 파일, 최종 로그인 경로를 구분해 확인합니다."
+  ],
+  "lessons": [],
+  "evidence_links": [],
+  "diagrams": [],
+  "card": {
+    "kind": "장애 분석",
+    "headline": "인증서를 갱신했는데 Supervisor 로그인이 실패한 이유",
+    "symptom": "로드밸런서를 통한 Supervisor 로그인과 클러스터 컨텍스트 접근에 실패했습니다.",
+    "domain": "Authentication / TLS",
+    "evidence": "Secret에는 새 인증서가 있었지만 세 VM의 로컬 파일에는 만료된 인증서가 남아 있었습니다."
+  }
+}

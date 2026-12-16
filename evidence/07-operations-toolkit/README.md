@@ -12,6 +12,7 @@
 | `pv-rollback-backup.sh` | 스토리지 전환 전에 PVC/PV 매핑과 롤백용 YAML을 만들어 둠 | 스크립트 전문 |
 | DHCP / IP 충돌 점검 | lease 상태와 ARP 응답, Kubernetes Node IP를 교차 확인 | 명령 절차 |
 | HTTPProxy FQDN Exporter | HTTPProxy CR을 Prometheus metric으로 변환 | 재현 예제 |
+| [DHCP Lease Remaining](https://github.com/namhyeonyeo/namhyeonyeo.github.io/blob/main/evidence/07-operations-toolkit/scripts/dhcp_lease_remain.sh) | DNS 변경 시점과 임대 갱신 기한 비교 | [합성 데이터 테스트](https://github.com/namhyeonyeo/namhyeonyeo.github.io/blob/main/evidence/07-operations-toolkit/scripts/test_dhcp_lease_remain.sh) |
 
 ## 공개 기준
 

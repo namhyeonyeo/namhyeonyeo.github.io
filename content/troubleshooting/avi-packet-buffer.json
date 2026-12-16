@@ -1,0 +1,50 @@
+{
+  "slug": "avi-packet-buffer",
+  "order": 9,
+  "title": "백엔드가 Down으로 표시된 원인을 로드밸런서에서 찾기",
+  "date": "2026.09 – 11",
+  "category": "Load Balancing / Observability",
+  "evidence_status": "운영 장애 회고 · 식별 정보 제거",
+  "environment": [
+    "Avi",
+    "Service Engine",
+    "SNMP",
+    "Splunk"
+  ],
+  "symptoms": [
+    "외부 요청이 Kubernetes 서비스에 도달하지 않았고 일부 백엔드가 비정상으로 표시됐습니다."
+  ],
+  "investigation": [
+    "Virtual Service에서 Service Engine을 거쳐 Pool까지 요청이 도달한 시점을 확인했습니다.",
+    "지연이 증가한 구간에 패킷 버퍼 부족과 연결 끊김 이벤트가 겹치는지 비교했습니다."
+  ],
+  "hypotheses": [
+    {
+      "label": "백엔드 애플리케이션 자체가 멈췄을까?",
+      "text": "장애 직전까지 요청이 Pool에 전달됐고 Service Engine에서 메모리 부족과 패킷 손실이 함께 관찰됐습니다."
+    }
+  ],
+  "evidence": [
+    "장애 직전까지 요청이 Pool에 전달됐고 Service Engine에서 메모리 부족과 패킷 손실이 함께 관찰됐습니다."
+  ],
+  "root_cause": "트래픽을 처리하던 Service Engine의 패킷 버퍼가 고갈돼 연결이 끊겼습니다. 그 결과 일부 백엔드가 비정상으로 판정됐습니다.",
+  "resolution": [
+    "서비스 영향을 줄이기 위해 이중화된 Service Engine의 메모리를 한 대씩 순차 증설했습니다."
+  ],
+  "validation": [
+    "증설 후 접속 장애가 해소됐습니다. 이후 시험 이벤트를 전송해 Splunk에서 SNMP Trap 수신을 확인했습니다."
+  ],
+  "prevention": [
+    "시험 메시지 수신을 확인한 뒤 심각도별 알림 규칙을 적용하는 작업을 진행 중입니다."
+  ],
+  "lessons": [],
+  "evidence_links": [],
+  "diagrams": [],
+  "card": {
+    "kind": "장애 분석",
+    "headline": "백엔드가 Down으로 표시된 원인을 로드밸런서에서 찾기",
+    "symptom": "외부 요청이 Kubernetes 서비스에 도달하지 않았고 일부 백엔드가 비정상으로 표시됐습니다.",
+    "domain": "Load Balancing / Observability",
+    "evidence": "장애 직전까지 요청이 Pool에 전달됐고 Service Engine에서 메모리 부족과 패킷 손실이 함께 관찰됐습니다."
+  }
+}

@@ -2,7 +2,7 @@
   "slug": "gitops-infrastructure-migration",
   "order": 2,
   "title": "인프라 GitOps 이관 / 일곱 번 반복하던 작업을 Git으로 옮기기",
-  "period": "2026.05 – 2026.07",
+  "period": "2026.05 – 07 이관 · 09 후속 점검",
   "type": "PRODUCTION PROJECT",
   "team": "이테크시스템 플랫폼 담당 · 애플리케이션 개발업체 협업 / 본인은 인프라 리소스 이관 설계와 실행 담당",
   "summary": "점프박스에서 kubectl과 Helm으로 관리하던 인프라 리소스의 소유권을 GitLab + ArgoCD로 옮겼습니다. ArgoCD를 설치하는 작업이 아니라, 이미 살아 있는 리소스의 관리 주체를 서비스 중단 없이 바꾸는 작업이었습니다.",
@@ -73,7 +73,8 @@
     "`kubectl delete --dry-run=client -o name`으로 삭제 대상 사전 확인",
     "기존 관리 경로 제거 전 해당 리소스를 다른 Application이 참조하지 않는지 확인",
     "ArgoCD 제거 작업 중 Application·ServiceAccount·Role·CRD·ClusterRoleBinding 삭제 진행 상황을 별도 터미널에서 동시 관찰",
-    "이관 후 워크로드 정상 동작 확인"
+    "이관 후 워크로드 정상 동작 확인",
+    "이관한 컴포넌트를 일괄 점검한 뒤 점프박스에 남은 수동 배포용 파일을 정리했습니다."
   ],
   "outcome": [
     "인프라 구성 변경 이력이 Git에 남고, 어떤 환경에 무엇이 반영됐는지를 사람의 기억이 아니라 저장소에서 확인할 수 있게 됐습니다.",

@@ -1,0 +1,50 @@
+{
+  "slug": "dhcp-lease-remain",
+  "order": 3.5,
+  "homeOrder": 4,
+  "featured": true,
+  "name": "dhcp_lease_remain.sh",
+  "titleKo": "DNS 변경 전 DHCP 갱신 시점 예측",
+  "category": "Network Operations",
+  "language": "Bash / awk",
+  "sourceStatus": "읽기 전용 · 합성 데이터로 공개본 검증",
+  "problem": "DNS 서버를 바꿔도 DHCP 클라이언트가 새 주소를 받는 시점은 노드마다 다릅니다. 작업 시간 안에 자연 갱신될 노드와 별도 확인할 노드를 구분했습니다.",
+  "lead": "DHCP Option 6 변경 시각과 작업 기한을 입력하면 IP별 마지막 임대 기록을 기준으로 다음 갱신 시각을 추정합니다.",
+  "history": "샌드박스에서 변경 절차를 시험한 뒤 Harbor와 Avi Controller의 DNS 설정을 전환했습니다. DHCP와 VKS는 환경별로 적용하고 있으며 전체 전환은 진행 중입니다.",
+  "capabilities": [
+    "ISC DHCP",
+    "Option 6",
+    "T1",
+    "KST"
+  ],
+  "whatItDoes": [
+    "같은 주소의 마지막 기록만 사용합니다. 만료된 임대와 비활성 임대를 제외하고 잔여 시간이 짧은 순서로 표시합니다.",
+    "호스트명 일부 또는 IP로 대상을 좁히고 UTC와 epoch 시각을 한국 시각으로 표시합니다.",
+    "변경 예정 시각 전에 갱신될 경우 같은 임대 기간이 반복된다고 가정해 변경 이후 첫 갱신 시점을 계산합니다."
+  ],
+  "usage": "# 저장소 루트에서 실행\ncd evidence/07-operations-toolkit/scripts\nbash test_dhcp_lease_remain.sh\n\n# 로컬 복사본에서 변경 시각과 확인 기한 지정 (KST 예시)\nbash dhcp_lease_remain.sh -f ./sample.leases -n demo \\\n  -c \"2030-01-10 09:00\" -t \"2030-01-10 11:00\"",
+  "output": "# 가상 예시 · 조회 09:15 KST · 주요 열 발췌\nIP           NEXT-RENEW     BY-DEADLINE\n192.0.2.11   -              DONE\n192.0.2.12   10:30          AUTO\n192.0.2.13   13:30          FORCE\n192.0.2.14   09:10          PAST",
+  "safety": [
+    "DONE은 변경 시각 이후에 임대가 시작됐다는 뜻입니다. DNS 설정은 노드의 resolvectl status와 실제 이름 해석 결과로 따로 확인합니다.",
+    "AUTO는 기한 내 갱신 예상, FORCE는 기한 이후 갱신 예상, PAST는 추정 시각이 지난 기록입니다. 도구는 갱신이나 설정 변경을 실행하지 않습니다.",
+    "실제 출력에는 IP, MAC, 호스트명이 포함됩니다. 운영 임대 파일과 결과는 외부로 공유하지 않습니다."
+  ],
+  "implementation": [
+    "T1을 임대 기간의 절반으로 가정합니다. 서버가 지정한 갱신 주기나 클라이언트의 재시도에 따라 실제 시각은 달라질 수 있습니다. 무기한 임대는 예측에서 제외합니다.",
+    "표준 ISC DHCP IPv4 다중 행 형식과 GNU date를 사용합니다. column이 없는 환경에서는 탭으로 구분해 출력합니다."
+  ],
+  "evidence_links": [
+    {
+      "label": "Bash 스크립트 원문",
+      "path": "evidence/07-operations-toolkit/scripts/dhcp_lease_remain.sh"
+    },
+    {
+      "label": "가상 임대 기록으로 실행하는 회귀 테스트",
+      "path": "evidence/07-operations-toolkit/scripts/test_dhcp_lease_remain.sh"
+    },
+    {
+      "label": "관련 절차 · DHCP 주소 충돌 점검",
+      "path": "evidence/07-operations-toolkit/docs/dhcp-ip-conflict-check.md"
+    }
+  ]
+}

@@ -100,7 +100,9 @@
   ],
   "related_cases": [
     "guest-cluster-api-etcd-san-mismatch",
-    "pv-attachment-node-provisioning"
+    "pv-attachment-node-provisioning",
+    "supervisor-auth-sync",
+    "supervisor-vip-upgrade"
   ],
   "related_repository": "",
   "evidence_links": [

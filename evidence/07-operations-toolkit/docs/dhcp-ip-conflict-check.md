@@ -17,15 +17,17 @@ cp -a /var/lib/dhcpd/dhcpd.leases \
 
 ## 2. active binding 수를 센다
 
-pool이 실제로 얼마나 찼는지부터 확인합니다.
+같은 IP의 이전 기록이 반복되므로 마지막 기록에서 만료되지 않은 active 임대만 셉니다. 오류가 발생하면 집계값을 사용하지 않습니다. 파일에 여러 풀이 있다면 풀별 대역을 구분해야 합니다.
 
 ```bash
-awk '/binding state active/ {count++} END {print count}' /var/lib/dhcpd/dhcpd.leases
+# 저장소 루트에서 실행 · 빈 결과와 읽기 오류를 구분
+set -o pipefail
+bash evidence/07-operations-toolkit/scripts/dhcp_lease_remain.sh | awk 'NR>1 {n++} END {print n+0}'
 ```
 
 ## 3. active / free를 분리한다
 
-lease 파일을 IP 기준으로 정렬해서 `binding state active`와 `binding state free`를 나눠 봅니다. 여기서 나온 free 목록은 "후보"일 뿐입니다.
+각 IP의 마지막 기록에서 `binding state active`와 `binding state free`를 나눠 봅니다. 여기서 나온 free 목록은 "후보"일 뿐입니다.
 
 ## 4. free로 보이는 IP에 실제로 응답이 오는지 본다
 
@@ -37,11 +39,11 @@ for i in $(seq 10 30); do
   ping -c1 -W1 "$ip" >/dev/null 2>&1 && continue
   arping -I <interface> -c 2 -w 2 "$ip" >/dev/null 2>&1 && continue
 
-  echo "$ip AVAILABLE"
+  echo "$ip REVIEW"
 done
 ```
 
-`ping`과 `arping` 둘 다 무응답인 주소만 `AVAILABLE`로 출력합니다. 둘 중 하나라도 응답하면 lease 상태와 무관하게 사용 중으로 봅니다.
+`ping`과 `arping` 둘 다 무응답인 주소만 `REVIEW`로 출력합니다. 둘 중 하나라도 응답하면 lease 상태와 무관하게 사용 중으로 봅니다.
 
 단일 IP만 확인할 때는 이렇게 씁니다.
 
@@ -64,7 +66,7 @@ kubectl get nodes -o wide
 | active | 있음 | 있음 | 정상 사용 중 |
 | free | 있음 | 없음 | lease만 만료. 다른 장비가 점유 중일 수 있어 재사용 금지 |
 | free | 없음 | 없음 | 회수 후보 |
-| active | 없음 | 없음 | lease만 남은 잔여 항목. 회수 검토 대상 |
+| active | 없음 | 없음 | 미응답 사유와 실제 점유 여부를 확인할 때까지 재사용 보류 |
 
 ## 6. 같은 IP에 MAC이 여러 개 응답하면 멈춘다
 
