@@ -1,8 +1,55 @@
 # VKS DNS 변경의 판단 기준
 
-## 시험에서 확인한 범위
+## 샌드박스에서 확인한 내용
 
-DHCP Option 6을 변경한 뒤 노드의 DNS 목록에 신규 주소가 나타났습니다. CoreDNS를 순차 재시작하자 새 Pod의 resolver 파일에도 같은 주소가 반영됐습니다. 이 결과로 설정 상속을 확인했습니다. 운영 질의의 최종 목적지와 강제 갱신 시 IP 유지 여부는 각각 별도의 검증이 필요합니다.
+11월 24일에는 Supervisor 관리망과 워크로드망의 설정, DHCP를 사용하는 게스트 노드, 상위 서버를 직접 지정한 DR용 CoreDNS를 구분했습니다. 25일에는 점프박스에 시험 DNS를 컨테이너로 띄우고 전용 레코드를 등록해 변경 절차를 시험했습니다.
+
+1. Supervisor DNS 설정을 변경하고 DHCP Option 6에 시험 DNS 주소를 추가했습니다.
+2. 샌드박스 노드에서 networkctl renew로 임대를 수동 갱신하고 resolvectl로 새 DNS 주소가 표시되는지 확인했습니다.
+3. CoreDNS의 dnsPolicy가 Default인 것을 확인하고 Deployment를 순차 재시작했습니다. 새 Pod에서 보이는 resolver 파일에 시험 서버 주소가 반영됐습니다.
+4. 디버그 Pod의 nslookup에 시험 서버 주소를 직접 지정해 등록한 이름을 조회했습니다. 이 요청은 클러스터 DNS를 거치지 않습니다.
+
+### 셸이 없는 CoreDNS 컨테이너의 설정 조회
+
+확인하려는 Pod의 이름과 노드를 먼저 맞춥니다. 같은 노드에 복제본이 여러 개라면 Pod와 연결된 컨테이너 ID를 각각 선택합니다. 아래는 조회용으로 재구성한 예시입니다.
+
+```bash
+kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide
+kubectl -n kube-system get deployment coredns -o jsonpath='{.spec.template.spec.dnsPolicy}'
+kubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}'
+```
+
+해당 노드에서 컨테이너 런타임의 PID를 확인하고 프로세스가 보는 파일을 읽습니다. 예시는 컨테이너 런타임이 info.pid를 제공하고 노드에서 해당 파일을 읽을 권한이 있는 경우에 사용합니다.
+
+```bash
+crictl ps --name coredns
+# 선택한 실행 중 컨테이너의 ID를 CID에 지정한 후 조회
+PID=$(crictl inspect "${CID:?Select the CoreDNS container ID}" |
+  jq -er '.info.pid | tonumber | select(. > 0 and . == floor)') &&
+  cat "/proc/$PID/root/etc/resolv.conf"
+```
+
+Corefile이 forward . /etc/resolv.conf 형태라면 nameserver 목록이 전달 후보입니다. 전달 대상이 IP로 고정됐거나 특정 도메인에 별도 규칙이 있으면 해당 규칙을 확인합니다. 목록에 신규 주소가 있어도 실제 선택된 서버까지 알 수는 없습니다.
+
+## 실제 전달 경로를 판별하는 방법
+
+아래는 직접 조회와 경유 조회를 구별하기 위한 예시입니다. 주소와 이름은 문서용이며, 시험용 이름을 전달할 규칙이 구성된 환경을 가정합니다.
+
+```bash
+# 디버그 Pod 내부에서 시험 서버를 직접 지정
+nslookup probe.dns-check.test. 192.0.2.53
+
+# 같은 이름을 클러스터 DNS 서비스에 질의
+nslookup probe.dns-check.test. 198.51.100.53
+```
+
+두 번째 요청은 시험 서버 로그에서 질의명과 시각을 대조합니다. 시험 전용 전달 규칙을 사용했다면 기본 경로를 따로 확인합니다.
+
+1. 시험 전용 영역과 겹치지 않는 관리 도메인에서 캐시되지 않은 고유한 이름을 준비합니다.
+2. 각 CoreDNS 복제본에 별개의 이름으로 질의합니다. 질의 시각과 이름을 신규·기존 DNS의 수신 로그 또는 해당 복제본이 실행되는 노드의 송신 패킷 목적지와 대조합니다.
+3. 기대한 응답과 신규 서버 도달을 함께 확인합니다. 이전 주소로도 전송됐다면 전달 규칙과 복제본별 설정을 다시 확인합니다. 캐시 응답만 관찰되면 목적지 판정을 보류합니다.
+
+위 절차는 기본 전달 경로의 판정 기준입니다. 샌드박스 기록에서 확인한 범위는 설정 반영과 시험 서버 직접 조회까지입니다.
 
 ## 노드별 점검 순서
 

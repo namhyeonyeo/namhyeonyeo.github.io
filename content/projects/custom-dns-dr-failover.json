@@ -69,6 +69,10 @@
     {
       "label": "전환 범위를 '클러스터가 보는 이름'까지로 못 박는다",
       "text": "게이트웨이가 공용이라 DNS를 건드리면 영향이 어디까지 가는지 먼저 정리해야 했습니다. 이 resolver는 클러스터 안에서만 조회되고, VM 쪽 소비자나 EAI 연계 구간은 자기 resolver를 그대로 씁니다. 즉 이 작업으로 전사 전환이 되는 것이 아니라 Kubernetes 쪽 몫이 준비되는 것입니다. 훈련 때 이 구분이 없으면 '넘어간 줄 알았는데 절반만 넘어간' 상태가 됩니다."
+    },
+    {
+      "label": "DR용 전달 대상은 별도로 점검",
+      "text": "DR용 CoreDNS는 Corefile에 상위 DNS를 직접 지정합니다. 해당 서버의 주소가 바뀌면 노드의 DHCP 설정과 별개로 이 전달 규칙의 변경 여부를 확인합니다."
     }
   ],
   "implementation": [
@@ -82,7 +86,7 @@
     "`kubectl get po,cm,svc -n <ns> | grep custom`로 세 리소스와 고정 ClusterIP 확인",
     "Deployment `readyReplicas: 1` 확인 — 다만 이건 readiness probe 통과일 뿐 upstream 응답 여부는 아님",
     "별도 도구 파드에서 게이트웨이 FQDN을 custom-dns로 질의 — 소비 측 캐시가 섞이지 않게 관계없는 파드에서 수행",
-    "같은 이름을 kube-dns로도 질의해 두 응답이 서로 다른지 비교 — 같으면 upstream이 실제로 갈리지 않은 것",
+    "같은 이름을 기본 DNS와 DR용 DNS에 질의해 각각의 기대 응답과 비교합니다. 응답이 같을 때는 각 서버의 질의 로그나 전달 목적지로 경로를 구분합니다.",
     "`kubernetes.default.svc.cluster.local`을 custom-dns로 질의해 내부 이름 위임이 살아 있는지 확인",
     "소비 파드의 `/etc/resolv.conf`에 custom-dns ClusterIP가 들어갔는지 확인 — 롤 전에는 반영되지 않음",
     "`:9153/metrics`에서 `coredns_forward_healthcheck_broken_total` 노출 확인"
