@@ -69,7 +69,8 @@
   "outcome": [
     "같은 클러스터의 서비스를 네트워크 영역별로 다른 Ingress 경로로 받을 수 있게 됐습니다.",
     "라우팅 정의가 HTTPProxy에서 Ingress + AVI CR로 옮겨가면서, 네트워크 선택이 서비스 매니페스트가 아니라 라벨과 IngressClass에서 결정됩니다.",
-    "한 환경에서 쓴 전환 순서를 다음 환경에 그대로 적용했습니다."
+    "한 환경에서 쓴 전환 순서를 다음 환경에 그대로 적용했습니다.",
+    "전환 후에는 Pod가 그대로인데도 Avi의 헬스 체크 대상이 바뀌는 현상을 조사했습니다. Broadcom 분석을 바탕으로 NPL 포트 재할당과 패키지 동기화의 관계를 정리하고, 한 클러스터에서 3주기 동안 우회책을 검증할 기준을 세웠습니다."
   ],
   "technologies": [
     "Kubernetes",
@@ -86,6 +87,7 @@
   ],
   "related_cases": [
     "supervisor-certificate-renewal",
+    "avi-npl-reconciliation",
     "avi-packet-buffer"
   ],
   "related_repository": "",

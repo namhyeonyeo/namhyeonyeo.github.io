@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 768" role="img" aria-labelledby="npl-title npl-desc">
+<title id="npl-title">Pod는 그대로인데 Avi가 10분마다 다른 포트를 점검한 이유</title><desc id="npl-desc">Avi는 워커 노드의 NPL 포트로 Pod에 연결합니다. Pod 재생성이 없어 교체 가설을 배제했고, 약 10분 간격으로 반복되는 변경은 패키지 재조정 주기와 일치했습니다. Broadcom은 NPL 설정 충돌을 원인으로 분석하고 기존 값 보존을 제안했습니다.</desc>
+<g font-family="Segoe UI, Malgun Gothic, sans-serif" font-size="18" fill="var(--dg-text,#0f172a)">
+<g transform="translate(18 6)"><text y="26" font-size="20" font-weight="700" fill="var(--dg-accent,#0f766e)">01   정상 요청 경로</text>
+<g transform="translate(0 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-surface,#fff)" stroke="var(--dg-border,#cbd5e1)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">Avi Service Engine</text><text x="126" y="65">Pool 대상에 접속</text>
+<path d="M260 45H297m-10 -9 10 9-10 9" fill="none" stroke="var(--dg-accent,#0f766e)" stroke-width="3"/></g>
+<g transform="translate(306 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-accent-fill,#e6f2f1)" stroke="var(--dg-accent,#0f766e)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">워커 노드</text><text x="126" y="65">NPL 포트에서 DNAT</text>
+<path d="M260 45H297m-10 -9 10 9-10 9" fill="none" stroke="var(--dg-accent,#0f766e)" stroke-width="3"/></g>
+<g transform="translate(612 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-surface,#fff)" stroke="var(--dg-border,#cbd5e1)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">백엔드 Pod</text><text x="126" y="65">Pod IP + 대상 포트</text>
+</g>
+</g>
+<g transform="translate(18 158)"><text y="26" font-size="20" font-weight="700" fill="var(--dg-muted,#526477)">02   가설 1  ·  Pod 교체</text>
+<g transform="translate(0 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-surface,#fff)" stroke="var(--dg-border,#cbd5e1)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">예상</text><text x="126" y="65">새 Pod에 포트 할당</text>
+<path d="M260 45H297m-10 -9 10 9-10 9" fill="none" stroke="var(--dg-muted,#526477)" stroke-width="3"/></g>
+<g transform="translate(306 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-surface-2,#f1f5f9)" stroke="var(--dg-muted,#526477)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">관찰</text><text x="126" y="65">같은 Pod에서 포트 변경</text>
+<path d="M260 45H297m-10 -9 10 9-10 9" fill="none" stroke="var(--dg-muted,#526477)" stroke-width="3"/></g>
+<g transform="translate(612 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-surface,#fff)" stroke="var(--dg-border,#cbd5e1)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">가설 배제</text><text x="126" y="65">Pod 재생성 없음</text>
+</g>
+</g>
+<g transform="translate(18 310)"><text y="26" font-size="20" font-weight="700" fill="var(--dg-accent,#0f766e)">03   가설 2  ·  패키지 재조정</text>
+<g transform="translate(0 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-surface,#fff)" stroke="var(--dg-border,#cbd5e1)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">포트 변경 간격</text><text x="126" y="65">약 10분</text>
+<path d="M260 45H297m-10 -9 10 9-10 9" fill="none" stroke="var(--dg-accent,#0f766e)" stroke-width="3"/></g>
+<g transform="translate(306 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-accent-fill,#e6f2f1)" stroke="var(--dg-accent,#0f766e)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">PackageInstall</text><text x="126" y="65">syncPeriod = 10m0s</text>
+<path d="M260 45H297m-10 -9 10 9-10 9" fill="none" stroke="var(--dg-accent,#0f766e)" stroke-width="3"/></g>
+<g transform="translate(612 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-surface,#fff)" stroke="var(--dg-border,#cbd5e1)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">기술지원 분석</text><text x="126" y="65">NPL 설정 충돌</text>
+</g>
+</g>
+<g transform="translate(18 462)"><text y="26" font-size="20" font-weight="700" fill="var(--dg-rca,#b83b35)">04   Broadcom이 분석한 포트 변경 과정</text>
+<g transform="translate(0 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-surface,#fff)" stroke="var(--dg-border,#cbd5e1)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">kapp-controller</text><text x="126" y="65">재조정 시 NPL 설정 유실</text>
+<path d="M260 45H297m-10 -9 10 9-10 9" fill="none" stroke="var(--dg-rca,#b83b35)" stroke-width="3"/></g>
+<g transform="translate(306 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-rca-fill,#fbeceb)" stroke="var(--dg-rca,#b83b35)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">Antrea</text><text x="126" y="65">노드 포트 재할당</text>
+<path d="M260 45H297m-10 -9 10 9-10 9" fill="none" stroke="var(--dg-rca,#b83b35)" stroke-width="3"/></g>
+<g transform="translate(612 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-surface,#fff)" stroke="var(--dg-border,#cbd5e1)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">AKO → Avi Pool</text><text x="126" y="65">대상 갱신 · 헬스 체크</text>
+</g>
+</g>
+<g transform="translate(18 614)"><text y="26" font-size="20" font-weight="700" fill="var(--dg-accent,#0f766e)">05   제안된 우회책과 검증 기준</text>
+<g transform="translate(0 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-surface,#fff)" stroke="var(--dg-border,#cbd5e1)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">kapp rebase</text><text x="126" y="65">기존 설정 우선</text>
+<path d="M260 45H297m-10 -9 10 9-10 9" fill="none" stroke="var(--dg-accent,#0f766e)" stroke-width="3"/></g>
+<g transform="translate(306 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-accent-fill,#e6f2f1)" stroke="var(--dg-accent,#0f766e)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">두 Service</text><text x="126" y="65">NPL 활성 상태 유지</text>
+<path d="M260 45H297m-10 -9 10 9-10 9" fill="none" stroke="var(--dg-accent,#0f766e)" stroke-width="3"/></g>
+<g transform="translate(612 43)" text-anchor="middle">
+<rect width="252" height="90" rx="12" fill="var(--dg-surface,#fff)" stroke="var(--dg-border,#cbd5e1)" stroke-width="1.6"/>
+<text x="126" y="36" font-weight="700" font-size="20">최소 30분 · 3주기</text><text x="126" y="65">포트 유지 · 점검 실패 0건</text>
+</g>
+</g>
+</g></svg>

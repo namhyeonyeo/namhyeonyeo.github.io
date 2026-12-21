@@ -1,11 +1,11 @@
 {
   "slug": "gitops-infrastructure-migration",
   "order": 2,
-  "title": "인프라 GitOps 이관 / 일곱 번 반복하던 작업을 Git으로 옮기기",
+  "title": "운영 리소스를 유지한 채 Argo CD로 이관",
   "period": "2026.05 – 07 이관 · 09 후속 점검",
   "type": "PRODUCTION PROJECT",
-  "team": "이테크시스템 플랫폼 담당 · 애플리케이션 개발업체 협업 / 본인은 인프라 리소스 이관 설계와 실행 담당",
-  "summary": "점프박스에서 kubectl과 Helm으로 관리하던 인프라 리소스의 소유권을 GitLab + ArgoCD로 옮겼습니다. ArgoCD를 설치하는 작업이 아니라, 이미 살아 있는 리소스의 관리 주체를 서비스 중단 없이 바꾸는 작업이었습니다.",
+  "team": "애플리케이션 개발사와 협업해 인프라 이관을 설계하고 실행했습니다. 2026년 5월 이테크시스템에서 시작해 6월 부서 이동 후 에티버스EPA에서 완료했습니다.",
+  "summary": "수동 배포하던 리소스를 Git으로 옮기고 공유 클러스터로 Argo CD를 통합했습니다. 이관 중 소유권 충돌에 따른 리소스 삭제는 0건이었습니다.",
   "context": [
     "환경이 일곱 개, 클러스터가 스물다섯 개인데 환경끼리 통신이 되지 않습니다. 인프라 컴포넌트 변경 한 건이 일곱 번의 수동 작업이었습니다. 점프박스에 YAML을 두고 kubectl로 반영하는 방식이라 '지금 클러스터에 올라간 것이 어느 파일과 같은지'를 사람이 기억해야 했습니다.",
     "일부 환경은 워크로드 클러스터마다 ArgoCD가 따로 떠 있었고, 이를 공유 클러스터의 ArgoCD로 통합하는 작업도 함께 진행했습니다.",
@@ -23,12 +23,9 @@
     "환경 간 통신이 없으므로 GitLab과 ArgoCD가 환경마다 별도 존재"
   ],
   "role": [
-    "수동 배포 리소스 전수 조사 및 Git 저장소·네이밍·환경 구조 설계",
-    "ArgoCD AppProject / Application 구성과 환경별 단계적 이관 실행",
-    "이관 전 `kubectl diff`로 Git 정의와 클러스터 실제 상태의 차이를 항목별로 확인",
-    "워크로드 클러스터 ArgoCD 제거 시 non-cascade 삭제 절차 설계 — Application의 finalizer를 먼저 비우고 삭제해 관리 대상 리소스가 함께 지워지지 않게 처리",
-    "Repository 등록을 반복하지 않도록 credential을 환경 변수로 주입하는 등록 스크립트 작성",
-    "Splunk 연동, PowerStore CSM, AKO 구성을 GitOps 관리 대상으로 순차 이관"
+    "수동 배포 리소스 조사와 환경별 Git 저장소 구조 설계",
+    "Argo CD 저장소 등록 스크립트 및 AppProject와 Application 구성",
+    "실제 리소스를 유지하면서 관리 주체를 변경하는 이관 절차 설계·실행"
   ],
   "architecture": {
     "flow": {
@@ -61,12 +58,10 @@
     }
   ],
   "implementation": [
-    "저장소 구조, 네이밍 규칙, 환경 분리 설계",
-    "AppProject / Application 구성 및 RBAC 정의",
-    "인프라 컴포넌트를 환경별로 단계적 이관 (Splunk 연동, PowerStore CSM, AKO 구성 순)",
-    "워크로드 클러스터별 ArgoCD를 공유 클러스터 ArgoCD로 통합",
-    "Application finalizer patch 후 삭제하는 non-cascade 정리 스크립트 작성",
-    "credential을 환경 변수로 주입하는 repository 등록 스크립트 작성"
+    "Git에 작성한 선언과 운영 리소스의 차이를 kubectl diff로 대조했습니다.",
+    "새 Application을 연결하고 동기화와 워크로드 상태를 확인했습니다.",
+    "기존 Application에 설정된 삭제용 finalizer를 확인하고 관리 리소스를 보존한 채 Application을 제거하는 절차를 자동화했습니다.",
+    "기존 수동 배포 파일은 이관한 컴포넌트 점검을 마친 뒤 정리했습니다."
   ],
   "validation": [
     "ArgoCD sync 상태와 실제 Kubernetes 오브젝트를 항목별로 비교",
@@ -77,9 +72,8 @@
     "이관한 컴포넌트를 일괄 점검한 뒤 점프박스에 남은 수동 배포용 파일을 정리했습니다."
   ],
   "outcome": [
-    "인프라 구성 변경 이력이 Git에 남고, 어떤 환경에 무엇이 반영됐는지를 사람의 기억이 아니라 저장소에서 확인할 수 있게 됐습니다.",
-    "워크로드 클러스터에 분산돼 있던 ArgoCD를 공유 클러스터로 통합해 관리 지점을 줄였습니다.",
-    "이관 도중 소유권 충돌로 인한 리소스 삭제는 발생하지 않았습니다. 이 구간에서 관찰한 내용은 별도 트러블슈팅 사례로 정리했습니다."
+    "이관 중 소유권 충돌로 삭제된 리소스는 0건이었습니다.",
+    "워크로드별 Argo CD를 공유 클러스터로 통합했고 인프라 구성 변경 이력을 Git에서 확인할 수 있게 했습니다."
   ],
   "technologies": [
     "Kubernetes",
@@ -111,5 +105,6 @@
       "label": "Security notes",
       "path": "evidence/04-kubernetes-gitops-migration/SECURITY-NOTES.md"
     }
-  ]
+  ],
+  "reflection": "새 Application의 동기화와 기존 Application 제거를 별도 단계로 관리했습니다. 동기화가 성공해도 이전 관리자가 리소스를 지울 수 있기 때문입니다."
 }

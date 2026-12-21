@@ -2,7 +2,7 @@
   "slug": "avi-packet-buffer",
   "order": 9,
   "title": "백엔드가 Down으로 표시된 원인을 로드밸런서에서 찾기",
-  "date": "2026.09 – 11",
+  "date": "2026.09 – 11 · 12월 알림 검증",
   "category": "Load Balancing / Observability",
   "evidence_status": "운영 장애 회고 · 식별 정보 제거",
   "environment": [
@@ -35,9 +35,12 @@
     "증설 후 접속 장애가 해소됐습니다. 이후 시험 이벤트를 전송해 Splunk에서 SNMP Trap 수신을 확인했습니다."
   ],
   "prevention": [
-    "시험 메시지 수신을 확인한 뒤 심각도별 알림 규칙을 적용하는 작업을 진행 중입니다."
+    "서버 상태 변경 이벤트를 대상으로 AlertConfig 조건과 AlertAction의 알림 동작을 검토하고 시험 설정을 변경했습니다. Postman으로 보낸 SNMP 시험 트랩은 Splunk에서 확인했습니다.",
+    "실제 SERVER_DOWN·SERVER_UP 이벤트는 발생 기록과 발송 이력을 따로 대조했습니다. 심각도별 전체 정책과 실제 장애·복구 알림의 종단 간 수신은 추가 검증 대상입니다."
   ],
-  "lessons": [],
+  "lessons": [
+    "시험 트랩은 수신 경로를 확인하는 수단입니다. 실제 알림을 검증하려면 이벤트 발생, 조건 일치, 액션 실행, 수신 기록을 같은 시점으로 대조해야 합니다."
+  ],
   "evidence_links": [],
   "diagrams": [],
   "card": {

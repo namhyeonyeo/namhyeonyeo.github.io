@@ -1,10 +1,10 @@
 {
   "slug": "ingress-observability-extension",
   "order": 3,
-  "title": "Kubernetes Ingress Observability / 인그레스 관측성 확장",
+  "title": "HTTPProxy를 도메인으로 조회하는 지표 수집 CronJob",
   "period": "2025.07 – 2025.08",
   "type": "PRODUCTION-ORIENTED ENGINEERING",
-  "summary": "도메인에 문제가 생기면 어떤 HTTPProxy가 그 FQDN을 받고 있는지부터 찾아야 했는데, Prometheus에는 그 연결을 보여주는 지표가 없었습니다. Contour/Envoy 지표를 추가로 긁고, HTTPProxy CR을 직접 metric으로 바꿔 넣었습니다.",
+  "summary": "도메인마다 전체 네임스페이스를 검색하던 작업을 PromQL 조회로 바꿨습니다. CronJob이 HTTPProxy 리소스를 읽어 라우팅 정보를 지표로 변환합니다.",
   "context": [
     "Prometheus가 VKS 패키지로 설치돼 있어서 설정 파일을 직접 고치면 패키지 업데이트 때 되돌아갑니다. 기존 구성을 건드리지 않고 지표만 늘릴 방법이 필요했습니다."
   ],
@@ -17,10 +17,9 @@
     "기존 운영 설정을 직접 덮어쓰지 않는 확장 방식 필요"
   ],
   "role": [
-    "Contour / Envoy metric endpoint 확인",
-    "추가 scrape configuration 설계 및 검증",
-    "CronJob + kubectl + jq + curl 기반 HTTPProxy exporter 구현",
-    "Pushgateway / PromQL 기반 metric 검증"
+    "Contour와 Envoy의 지표 수집 경로 확인 및 추가 수집 설정 검증",
+    "kubectl과 jq로 HTTPProxy를 읽어 지표를 만드는 CronJob 구현",
+    "Pushgateway 전송 결과 및 PromQL 조회 검증"
   ],
   "architecture": {
     "flow": {
@@ -48,10 +47,9 @@
     }
   ],
   "implementation": [
-    "Contour / Envoy metrics port 확인",
-    "Secret 기반 additional scrape job 구성",
-    "Pushgateway 설치 및 scrape 경로 확인",
-    "HTTPProxy CR을 읽어 `contour_httpproxy_info` metric으로 변환하는 CronJob 작성"
+    "패키지 설정과 분리해 추가 수집 작업 구성",
+    "Pushgateway를 설치하고 Prometheus의 수집 경로 확인",
+    "CronJob으로 HTTPProxy를 읽고 도메인, 네임스페이스, 리소스 이름과 상태를 contour_httpproxy_info의 레이블로 변환"
   ],
   "validation": [
     "Prometheus Targets에서 scrape 상태 확인",
@@ -82,5 +80,6 @@
       "label": "수집 · RBAC · PromQL 재현 예제",
       "path": "evidence/07-operations-toolkit/docs/httpproxy-fqdn-exporter.md"
     }
-  ]
+  ],
+  "reflection": "도메인과 라우팅의 연결 정보는 변경 빈도가 낮습니다. 주기적인 수집으로 충분해 상시 실행할 프로세스를 추가하지 않았습니다."
 }

@@ -1,55 +1,48 @@
 {
   "positions": [
     {
-      "company": "이테크시스템 (E-Tech System)",
-      "companyNote": "VMware · Dell 기반 엔터프라이즈 인프라 구축·운영 SI. 금융·공공 고객의 온프레미스 클라우드 플랫폼을 담당합니다.",
-      "team": "Cloud / PaaS Platform",
-      "role": "Cloud Platform Engineer / Container Platform Engineer",
-      "period": "2020.10 – 재직 중 (6년 이상)",
-      "summary": "금융·공공 고객의 온프레미스 Kubernetes 플랫폼을 구축하고 운영해 왔습니다. 클라우드를 쓸 수 없고 환경끼리 통신도 되지 않는 조건이 기본 전제입니다. 초기에는 Tanzu 기반 플랫폼 구축이 중심이었고, 이후 네트워크 구조 전환, GitOps 이관, 관측성 확장, 운영 자동화, 장애 RCA로 범위를 넓혔습니다.",
-      "scale": {
-        "title": "현재 담당 플랫폼",
-        "lead": "국내 카드사 한 곳의 온프레미스 Kubernetes 플랫폼입니다. vSphere 8 · VMware VKS 기반.",
-        "items": [
-          "격리 네트워크 7개 — DMZ에 운영/개발·스테이징/DR, 내부에 운영/개발·스테이징/DR/샌드박스. 환경 간 통신 경로 없음",
-          "클러스터 25개 — Supervisor 7개(환경당 1개), 게스트 18개(Shared 9 · Workload 9)",
-          "확인된 워커 노드 66대+ — Shared 27대 · Workload 39대 (샌드박스 Workload는 미확정)",
-          "Shared 클러스터는 환경과 무관하게 전부 워커 3대로 통일. CI/CD와 공통 컴포넌트 담당",
-          "Workload 클러스터는 환경 성격에 따라 상이 — DMZ 전 환경 3대, 내부 운영 6대, 내부 개발 9대, 내부 스테이징 7대, 내부 DR 5대",
-          "개발/스테이징은 같은 네트워크 안에서 DEV와 STG를 별도 클러스터로 분리 (환경당 게스트 4개)",
-          "환경마다 Harbor · MinIO · DHCP · Jumpbox · AVI Controller · Service Engine · GitLab · ArgoCD가 개별 존재",
-          "Cluster API MachineDeployment 기반 노드그룹 오토스케일링 운영 (환경별 min 3~7 / max 6~14)"
-        ],
-        "note": "난이도는 노드 수가 아니라 환경 수에서 나옵니다. 같은 플랫폼을 일곱 번 따로 만들고 일곱 번 따로 운영해야 하므로, 컴포넌트 하나를 반영하는 작업이 일곱 번의 작업이 됩니다. Shared 클러스터를 전부 3대로 통일한 것도 환경별 차이를 최소화하려는 의도적인 선택이었습니다. 운영 자동화와 GitOps 전환이 선택이 아니라 필수였던 이유입니다."
-      },
+      "company": "에티버스EPA",
+      "role": "컨테이너 플랫폼 엔지니어 · 선임연구원",
+      "period": "2026.06 – 현재",
+      "companyNote": "2026년 6월 부서 전체가 이테크시스템에서 이동했습니다. 같은 팀에서 동일한 고객사와 프로젝트를 담당합니다.",
+      "summary": "수동 배포를 Git으로 옮기고, 운영자가 여러 환경에서 반복하는 점검을 CLI로 구현했습니다.",
       "responsibilities": [
-        "Kubernetes / VMware Tanzu(VKS) 기반 온프레미스 PaaS 구축 및 운영 — 폐쇄망 설치, 버전 업그레이드, 노드 롤링 교체",
-        "Ingress 네트워크 구조 설계 및 전환 — Contour / Envoy에서 AKO / AVI(NSX ALB) 기반 구조로 이관",
-        "Antrea Egress 기반 고정 Outbound Source IP 설계 — 노드 lifecycle과 외부 방화벽 정책 분리",
-        "VKS DNS 서버 전환 시 DHCP 갱신 대상 분류를 자동화하고 노드와 CoreDNS Pod의 DNS 설정 반영을 검증",
-        "DR 전환용 CoreDNS resolver 설계 — kube-dns를 건드리지 않고 워크로드 단위로 DR DNS 경로 확보",
-        "스토리지 어레이 교체를 위해 CSI 연결과 StorageClass를 점검하고, PVC 복원에 따른 서비스 재시작 영향을 확인한 뒤 PV 이관 완료",
-        "Jumpbox 수동 관리 리소스를 GitLab + ArgoCD 기반 GitOps로 이관",
-        "VKS Prometheus와 Splunk를 연동하고 전체 대상 환경의 수집 지표를 확인했습니다. Argo CD 메트릭도 연동했습니다.",
-        "RBAC, ResourceQuota, ValidatingAdmissionPolicy(CEL) 기반 운영 가드레일 설계 및 적용",
-        "HPA / Cluster Autoscaler 사전 검증 후 운영 적용, 오토스케일링 이상 동작 RCA",
-        "Production 장애 원인 분석 및 운영 점검·자동화 도구 작성",
-        "2026년 12월 진행 중인 변경 작업은 VKS 단계별 업그레이드, DNS 전환, Jenkins 영구 볼륨 관리 확대입니다. 환경별로 검증한 뒤 다음 대상으로 확대하고 있습니다.",
-        "컨트롤 플레인 인증서 갱신을 위한 노드 교체 조건과 자원 할당량을 검토하고 있습니다. Avi 알림은 시험 이벤트 수신을 확인한 뒤 심각도별 정책을 구성하고 있습니다."
+        "GitLab·Argo CD로 인프라 리소스 이관 완료 및 공유 클러스터로 Argo CD 통합. 소유권 충돌로 인한 리소스 삭제 0건",
+        "Bash 기반 [k8s-do](/tools/k8s-do/) 개발. 노드 탐색과 진단, Egress 통신 검증, 제어 노드 인증서 조회 자동화",
+        "[제어 노드 인증서 만료로 중단된 업그레이드](/troubleshooting/supervisor-upgrade-client-cert/) 복구 및 [인증서 동기화 누락에 따른 로그인 장애](/troubleshooting/supervisor-auth-sync/) 조치",
+        "[노드 교체 중 IP 할당 실패](/troubleshooting/dhcp-node-rollout/) 분석과 [DHCP 임대 기록·ARP 응답·노드 IP 대조 절차](/tools/dhcp-ip-conflict-check/) 작성",
+        "Avi Service Engine의 패킷 버퍼 고갈 분석 및 순차 증설. [SNMP 시험 트랩의 Splunk 수신](/troubleshooting/avi-packet-buffer/) 검증",
+        "스토리지 이관 시 CSI와 PVC 복원 영향 점검. Jenkins 개발·DR 환경의 영구 볼륨을 애플리케이션 배포와 분리"
       ],
-      "clients": "금융권, 공공, 게임 / 기술 엔터프라이즈 (공개 포트폴리오에서는 고객 식별정보를 제거합니다)",
+      "clients": "금융권 프라이빗 클라우드 · VMware VKS",
       "projectRefs": [
-        "avi-ako-ingress-migration",
-        "vks-dns-migration",
         "gitops-infrastructure-migration",
-        "harbor-ha-replication",
+        "gitops-volume-review",
+        "sealed-secret-recovery",
+        "vks-dns-migration",
+        "sftp-backup"
+      ]
+    },
+    {
+      "company": "이테크시스템",
+      "role": "클라우드 플랫폼 엔지니어",
+      "period": "2020.10 – 2026.05",
+      "summary": "금융·공공 고객의 온프레미스 인프라를 담당했습니다. 2022년 4월부터 금융권 인프라·네트워크팀과 협업해 폐쇄망에 Kubernetes 플랫폼을 구축했습니다.",
+      "responsibilities": [
+        "7개 망분리 환경에 Supervisor 7개, Shared 9개, Workload 9개 구성. 공통 서비스용 클러스터의 워커를 각 3대로 표준화",
+        "클러스터 프로비저닝, 버전 업그레이드, 노드 교체 및 클라이언트 인증서·키 조회 자동화",
+        "업무망·통제망의 서비스 접속 경로를 IngressClass로 분리하고 환경별 전환 절차 검증",
+        "HTTPProxy의 도메인과 라우팅 상태를 Prometheus 지표로 변환하는 CronJob 구현",
+        "[DHCP 중복 할당에 따른 etcd 인증서 SAN 불일치](/troubleshooting/guest-cluster-api-etcd-san-mismatch/) 추적 및 API 복구",
+        "2026년 5월 수동 배포 리소스의 GitOps 이관 착수. 부서 이동 후 같은 프로젝트에서 이관을 완료"
+      ],
+      "clients": "금융·공공 온프레미스 인프라 · VMware Tanzu",
+      "projectRefs": [
         "enterprise-multitenant-kubernetes-platform",
+        "avi-ako-ingress-migration",
         "ingress-observability-extension",
         "antrea-stable-egress",
-        "custom-dns-dr-failover",
-        "sftp-backup",
-        "gitops-volume-review",
-        "sealed-secret-recovery"
+        "custom-dns-dr-failover"
       ]
     }
   ],

@@ -1,0 +1,67 @@
+{
+  "slug": "avi-npl-reconciliation",
+  "order": 0,
+  "title": "Pod는 그대로인데 Avi가 10분마다 다른 포트를 점검한 이유",
+  "date": "2026.12",
+  "category": "Ingress / Kubernetes Networking",
+  "evidence_status": "Broadcom 기술지원 분석 · 우회책 검토 완료 · 운영 적용 결과 미확인",
+  "environment": [
+    "VKS",
+    "Avi Ingress",
+    "AKO",
+    "Antrea",
+    "kapp-controller",
+    "Prometheus"
+  ],
+  "symptoms": [
+    "Prometheus와 Alertmanager에서 약 10분마다 Avi Pool의 백엔드 포트가 바뀌며 `CONFIG_UPDATE`와 Health Monitor 이벤트가 반복됐습니다."
+  ],
+  "diagrams": [
+    {
+      "diagram": "assets/diagrams/troubleshooting/avi-npl-reconciliation.svg",
+      "label": "요청 경로와 두 가설의 판단 근거",
+      "alt": "Avi는 워커 노드의 NPL 포트로 Pod에 연결합니다. Pod 재생성이 없어 교체 가설을 배제했고, 약 10분 간격으로 반복되는 변경은 패키지 재조정 주기와 일치했습니다. Broadcom은 NPL 설정 충돌을 원인으로 분석하고 기존 값 보존을 제안했습니다.",
+      "caption": "포트가 바뀌어도 Pod는 그대로였습니다. 10분이라는 간격이 패키지 재조정 과정을 살펴볼 단서가 됐습니다."
+    }
+  ],
+  "investigation": [
+    "Avi Pool이 점검하는 대상은 워커 노드 IP와 NodePortLocal(NPL) 포트의 조합입니다. AKO가 백엔드 Service에 NPL을 활성화하면 Antrea가 해당 포트를 Pod IP와 대상 포트에 연결합니다.",
+    "포트가 바뀌던 시점에 Pod도 교체됐는지, 포트 변경 간격과 같은 주기로 실행되는 작업이 있었는지를 구분해 살펴봤습니다."
+  ],
+  "hypotheses": [
+    {
+      "label": "가설 1 · Pod가 교체되면서 NPL 포트가 다시 할당됐을까?",
+      "text": "[Antrea 공식 문서](https://antrea.io/docs/main/docs/node-port-local/)에 따르면 NPL은 Service가 선택한 각 Pod의 포트를 노드 포트에 연결합니다. 새 Pod가 기존 Pod를 대체하면 다른 포트를 할당받을 수 있습니다. **이 가설은 배제했습니다.** 포트가 여러 번 바뀌는 동안 백엔드 Pod는 재생성되지 않았습니다."
+    },
+    {
+      "label": "가설 2 · 패키지를 재조정할 때 Service의 NPL 설정이 바뀌었을까?",
+      "text": "포트 변경 간격이 약 10분으로 일정했고, PackageInstall의 `spec.syncPeriod`도 `10m0s`였습니다. 이 주기는 조사 범위를 좁힌 단서였습니다. **Broadcom 기술지원팀도 두 컨트롤러의 설정 충돌을 원인으로 지목했습니다.**"
+    }
+  ],
+  "evidence": [
+    "**이번 환경의 기술지원 회신** — Broadcom은 `prometheus-server`와 `alertmanager` Service에서 AKO가 설정한 `nodeportlocal.antrea.io/enabled` 어노테이션이 패키지 재조정 과정에서 유지되지 않는다고 분석했습니다.",
+    "**사후에 대조한 유사 사례** — [Broadcom KB 333551](https://knowledge.broadcom.com/external/article/333551/antrea-is-consistently-changing-nodeport.html)은 Envoy Service에 NPL 어노테이션이 누락돼 재조정 때마다 포트가 바뀐 사례입니다. 이번 환경에서는 AKO가 이미 설정한 값을 재조정 후에도 보존하는 것이 핵심이었습니다."
+  ],
+  "root_cause": "Broadcom 분석에 따르면 kapp-controller가 패키지 설정을 다시 적용하면서 AKO가 설정한 NPL 어노테이션이 사라졌습니다. Antrea가 포트를 다시 할당할 때마다 AKO가 Avi Pool을 갱신해 같은 Pod를 새 포트로 점검하게 됐습니다.",
+  "resolution": [
+    "Broadcom이 제안한 우회책은 PackageInstall 확장으로 kapp rebase 규칙을 연결하는 방식입니다. 두 Service의 NPL 어노테이션에만 `copy` 규칙을 적용하고 `sources: [existing, new]` 순서로 현재 값을 우선합니다.",
+    "이 규칙은 NPL을 새로 켜지 않습니다. 두 Service 중 하나라도 값이 없거나 `false`이면 적용을 보류하고 AKO 설정부터 확인합니다."
+  ],
+  "validation": [
+    "기술지원팀의 오프라인 검증 버전은 kapp v0.59.0입니다. 적용 전 클러스터에 내장된 kapp 버전과 기존 패키지 확장 설정의 중복 여부를 확인합니다.",
+    "영향을 받은 클러스터 한 곳에서 최소 30분간 재조정 3회를 관찰합니다. 매회 패키지 동기화가 성공하고 두 어노테이션이 `true`로 유지돼야 합니다.",
+    "같은 시간대에 Antrea 매핑 삭제·재생성이 멈추고 Pod별 NPL 포트와 Avi Pool 대상이 유지되며 관련 헬스 체크 실패가 재발하지 않아야 다른 클러스터로 확대합니다."
+  ],
+  "prevention": [],
+  "lessons": [
+    "반복되는 헬스 체크 실패를 조사할 때는 Pod의 상태와 함께 로드밸런서가 직전에 점검한 IP·포트도 기록해야 합니다. 점검 대상의 변경 시각을 알면 영향을 준 컨트롤러의 동기화 주기와 비교할 수 있습니다."
+  ],
+  "evidence_links": [],
+  "card": {
+    "kind": "운영 검증 전",
+    "headline": "Pod는 그대로인데 Avi가 10분마다 다른 포트를 점검한 이유",
+    "symptom": "Prometheus와 Alertmanager에서 약 10분마다 Avi Pool의 백엔드 포트가 바뀌며 CONFIG_UPDATE와 Health Monitor 이벤트가 반복됐습니다.",
+    "domain": "Ingress / Kubernetes Networking",
+    "evidence": "Pod 교체 없이 포트가 바뀌는 주기를 추적했습니다. 기술지원팀이 제안한 우회책의 운영 검증 기준을 정리했습니다."
+  }
+}

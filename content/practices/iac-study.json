@@ -1,25 +1,39 @@
 {
   "slug": "iac-study",
   "order": 3,
-  "title": "Infrastructure as Code / Terraform·Ansible Self Study",
-  "label": "SELF STUDY",
-  "status": "Ongoing",
-  "category": "IaC",
-  "objective": "Kubernetes와 인프라는 운영에서 다뤘지만 Terraform과 Ansible은 아직 운영에 쓰지 않았습니다. 지금까지 손으로 하던 구성 작업을 코드로 표현하는 연습을 따로 하고 있습니다.",
+  "title": "실행 중이지만 준비되지 않은 Pod가 요청을 받을까?",
+  "label": "개인 실습",
+  "status": "2026.12.16",
+  "category": "Kubernetes · IaC",
+  "objective": "새 버전이 실행됐지만 요청을 처리할 수 없을 때 기존 버전이 서비스를 유지하는지 확인했습니다. 로컬 kind에서 실행한 단일 실험이며 AWS에는 배포하지 않았습니다.",
   "environment": [
+    "Python",
+    "kind",
+    "Kubernetes",
+    "GitHub Actions",
     "Terraform",
-    "Ansible",
-    "Git"
+    "AWS mock provider"
   ],
   "implementation": [
-    "Reusable module / environment separation 학습",
-    "반복 인프라 변경을 코드로 표현하는 패턴 학습"
+    "Python API의 새 버전은 /live에 200, /ready에 503을 반환하도록 설정했습니다. 기존 복제본은 2개, maxUnavailable은 0, maxSurge는 1로 설정했습니다.",
+    "배포 진행 제한을 60초로 설정하고 스크립트에서 ProgressDeadlineExceeded를 확인한 뒤 요청을 보내고 rollout undo를 실행했습니다. 같은 검사를 GitHub Actions 워크플로에 구성했습니다.",
+    "Terraform으로 EKS 이전 구성을 작성하고 AWS 모의 공급자를 사용해 plan 단계에서 네트워크 정책을 검사했습니다."
   ],
   "validation": [
-    "운영 경험으로 표현하지 않습니다. 재현 가능한 결과가 생기는 순서대로만 공개합니다."
+    "배포 전, 정체 중, 롤백 후 각 20건을 보냈습니다. 세 구간 모두 20건 전부 v1이 HTTP 200으로 응답했습니다. 정체 중 v2의 상태는 Running, Ready는 0/1이었습니다.",
+    "정체 감지까지 61초, 스크립트가 롤백을 요청한 뒤 완료 확인까지 1초가 걸렸습니다. 두 측정값은 서로 다른 구간입니다.",
+    "Terraform 테스트 2건 통과. 2개 가용 영역의 사설 서브넷과 클러스터 접근 설정 등을 검사했고 API 전체 공개 입력이 거부되는지 확인했습니다."
   ],
   "lessons": [
-    "해본 것과 안 해본 것을 섞지 않는 편이 이후 대화에서 서로 편합니다."
+    "프로세스가 살아 있어도 요청을 받을 수 있는 상태인지는 별도로 검사해야 합니다. 배포 정체 감지는 Kubernetes가, 되돌리기는 실험 스크립트가 수행했습니다. 실제 EKS 생성이나 운영 성능은 이 실험으로 판단할 수 없습니다."
   ],
-  "repository": ""
+  "repository": "",
+  "observations": [
+    "v2 /live 200    /ready 503    Ready 0/1",
+    "baseline        20/20 HTTP 200 v1",
+    "stalled         20/20 HTTP 200 v1",
+    "recovered       20/20 HTTP 200 v1",
+    "detected_seconds=61    rollback_seconds=1",
+    "Terraform       2 passed, 0 failed"
+  ]
 }

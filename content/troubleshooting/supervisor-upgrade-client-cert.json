@@ -1,0 +1,50 @@
+{
+  "slug": "supervisor-upgrade-client-cert",
+  "order": 1.1,
+  "title": "신규 제어 노드가 합류하지 못한 이유",
+  "date": "2026.11",
+  "category": "Control plane / TLS",
+  "evidence_status": "업그레이드 완료 · 기술지원 분석과 작업 기록 대조",
+  "environment": [
+    "vSphere Supervisor",
+    "Kubernetes",
+    "TLS",
+    "kubeconfig"
+  ],
+  "symptoms": [
+    "Supervisor 1.31 업그레이드에서 신규 제어 노드가 초기화를 끝내지 못했습니다."
+  ],
+  "investigation": [
+    "기존 제어 노드 3대의 인증서 자동 갱신 이력과 업그레이드 시작 시각을 대조했습니다.",
+    "기술지원 분석과 함께 admin.conf에 들어 있는 클라이언트 인증서의 실제 만료 시각을 확인했습니다."
+  ],
+  "hypotheses": [
+    {
+      "label": "자동 갱신 성공 기록으로 만료 가능성을 배제할 수 있을까?",
+      "text": "세 노드 모두 이전 갱신은 성공으로 기록됐습니다. 그러나 admin.conf 안의 인증서 유효기간은 연장되지 않았습니다."
+    }
+  ],
+  "evidence": [
+    "기존 3대의 클라이언트 인증서 만료 시점과 업그레이드 시작 시점이 겹쳤습니다."
+  ],
+  "root_cause": "기존 제어 노드의 클라이언트 인증서가 만료돼 새 노드가 클러스터에 합류하지 못했습니다.",
+  "resolution": [
+    "기존 노드의 클라이언트 인증서를 수동으로 갱신했습니다."
+  ],
+  "validation": [
+    "갱신 후 신규 제어 노드가 합류하고 업그레이드가 완료됐습니다."
+  ],
+  "prevention": [
+    "업그레이드 전에는 자동 갱신 기록과 각 노드의 실제 클라이언트 인증서 만료일을 함께 확인합니다."
+  ],
+  "lessons": [
+    "[Supervisor 로그인 장애](/troubleshooting/supervisor-auth-sync/)에서는 Secret이 갱신됐지만 프록시가 이전 파일을 사용했습니다. 두 사례 모두 실제 클라이언트가 읽는 인증서를 확인하는 것이 진단의 핵심이었습니다."
+  ],
+  "card": {
+    "kind": "복구 완료",
+    "headline": "갱신 이력은 정상인데 신규 노드가 합류하지 못했습니다",
+    "symptom": "Supervisor 업그레이드가 신규 제어 노드 초기화 단계에서 멈췄습니다.",
+    "domain": "클라이언트 인증서",
+    "evidence": "제어 노드 3대의 실제 만료 시점과 업그레이드 시작 시점 비교"
+  }
+}

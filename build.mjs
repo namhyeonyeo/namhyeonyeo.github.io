@@ -330,13 +330,13 @@ const detailSections = (pairs) => {
 };
 
 const NAV = [
-  ['Home', ''],
-  ['Experience · 경력', 'experience/'],
-  ['Projects · 프로젝트', 'projects/'],
-  ['Troubleshooting · 장애 분석', 'troubleshooting/'],
-  ['Practices · 운영·검증', 'practices/'],
-  ['Toolkit · 운영 자동화', 'tools/'],
-  ['About · 소개', 'about/'],
+  ['홈', ''],
+  ['경력', 'experience/'],
+  ['프로젝트', 'projects/'],
+  ['장애 분석', 'troubleshooting/'],
+  ['실습과 검증', 'practices/'],
+  ['운영 도구', 'tools/'],
+  ['소개', 'about/'],
 ];
 
 const pages = [];
@@ -346,7 +346,7 @@ function page({ path, title, description, main, wide = false }) {
   const desc = description || site.tagline;
   const nav = NAV.map(
     ([label, href]) =>
-      `<a href="${url(href)}"${href === path ? ' aria-current="page"' : ''}>${label}</a>`
+      `<a href="${url(href)}"${(href ? path.startsWith(href) : !path) ? ' aria-current="page"' : ''}>${label}</a>`
   ).join('');
 
   const html = `<!doctype html>
@@ -367,6 +367,7 @@ function page({ path, title, description, main, wide = false }) {
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="${url('assets/style.css')}">
 <link rel="stylesheet" href="${url('assets/theme.css')}">
+<link rel="stylesheet" href="${url('assets/overview.css')}">
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -390,7 +391,7 @@ function page({ path, title, description, main, wide = false }) {
     </div>
   </div>
 </header>
-<main id="main" class="${wide ? 'wide' : ''}">
+<main id="main" class="${!path ? 'overview' : wide ? 'wide' : ''}">
 ${main}
 </main>
 <footer>
@@ -399,7 +400,7 @@ ${main}
     <a href="${esc(site.contact.github)}">GitHub</a>
     ${site.contact.engineeringNotes ? `<a href="${esc(site.contact.engineeringNotes)}">Engineering Notes</a>` : ''}
   </p>
-  <p class="footer-note">Production 사례의 고객사 정보와 네트워크 식별자는 모두 제거했습니다.</p>
+  <p class="footer-note">고객사명과 실제 네트워크 주소는 공개하지 않습니다.</p>
 </footer>
 <script>(function(){
   var root = document.documentElement;
@@ -444,133 +445,61 @@ ${main.includes('class="mermaid"') ? `<script type="module">import mermaid from 
 
 // Home
 {
-  const highlights = site.highlights
-    .map((h) => `<div class="stat"><p class="stat-value">${esc(h.value)}</p><p class="stat-label">${esc(h.label)}</p></div>`)
-    .join('');
-
-  const featuredProjects = projects.slice(0, 4).map(projectCard).join('');
-
-  // Home shows three cases that demonstrate different layers — autoscaling,
-  // control plane, Linux runtime — so the pick is declared in content, not
-  // inherited from the casebook's depth ordering.
-  const featuredCases = cases
-    .filter((c) => typeof c.homeOrder === 'number')
-    .sort((a, b) => a.homeOrder - b.homeOrder)
-    .map(caseCard)
-    .join('');
-
-  // Home shows only the tools that declare a homeOrder; the full toolkit
-  // lives on /tools/.
-  const homeTools = tools
-    .filter((t) => typeof t.homeOrder === 'number')
-    .sort((a, b) => a.homeOrder - b.homeOrder)
-    .map(
-      (t) =>
-        `<li><a href="${url('tools/' + t.slug + '/')}"><span class="idx-cat">${esc(t.category)}</span><span class="idx-title">${esc(t.name)}${t.titleKo ? ` <span class="idx-title-ko">${esc(t.titleKo)}</span>` : ''}</span><span class="idx-sum">${esc(t.problem)}</span></a></li>`
-    )
-    .join('');
-
-  const availability = site.availability ? `
-  <div class="availability">
-    <b>${esc(site.availability.status)}</b>
-    <span>${esc(site.availability.note)}</span>
-    <span>${esc(site.availability.interest)}</span>
-    <span>${esc(site.availability.location)}</span>
-  </div>` : '';
-
-  const platformScope = site.platformScope ? `
-<section class="platform-scope">
-  <div class="section-kicker"><h2>${esc(site.platformScope.title)}</h2></div>
-  <p class="scope-lead">${inline(site.platformScope.lead)}</p>
-  <div class="scope-counts">
-    ${site.platformScope.counts.map((c) => `<div class="scope-count"><span>${esc(c.label)}</span><strong>${esc(c.value)}</strong><span>${esc(c.detail)}</span></div>`).join('')}
-  </div>
-  <div class="scope-grid">
-    ${site.platformScope.zones.map((z) => `<div class="scope-zone"><h3>${esc(z.name)}</h3><p>${esc(z.environments.join(' · '))}</p><p>${esc(z.note)}</p></div>`).join('')}
-  </div>
-  <div class="table-wrap">
-    <table class="scope-table">
-      <thead><tr><th>구성</th><th>역할 / 구조</th><th>규모</th></tr></thead>
-      <tbody>${site.platformScope.clusters.map((c) => `<tr><td>${esc(c.env)}</td><td>${esc(c.structure)}</td><td>${esc(c.detail)}</td></tr>`).join('')}</tbody>
-    </table>
-  </div>
-  ${figure({ diagram: site.platformScope.diagram, alt: site.platformScope.diagramAlt || '망분리 Kubernetes 플랫폼 토폴로지', caption: site.platformScope.diagramCaption })}
-  <p class="scope-lead">${inline(site.platformScope.implication)}</p>
-</section>` : '';
-
-  // The layer figure is the hero's visual: it says what the role covers before
-  // any prose does, and it keeps the hero from being a wall of text.
-  const heroFigure = site.platformStack ? `
-  <div class="hero-figure">
-    ${figure(site.platformStack, 'hero')}
-  </div>` : '';
-
-  const readingGuide = site.readingGuide ? `
-<section class="reading-guide">
-  <h2>${esc(site.readingGuide.title)}</h2>
-  <ul class="reading-guide-list">${site.readingGuide.items.map((i) =>
-    `<li><a href="${url(i.href)}"><strong>${esc(i.label)}</strong><span>${esc(i.text)}</span></a></li>`).join('')}</ul>
-</section>` : '';
-
+  const select = (list, slugs) => slugs.map(slug => {
+    const item = list.find(x => x.slug === slug);
+    if (!item) throw new Error('Missing home item: ' + slug);
+    return item;
+  });
+  const guide = site.readingGuide.items.map(x => `
+    <article class="work-sample">
+      <p class="eyebrow">${esc(x.label)}</p>
+      <h3><a href="${url(x.href)}">${esc(x.text)}&nbsp;<span aria-hidden="true">→</span></a></h3>
+      <p>${esc(x.detail)}</p>
+      <a class="proof" href="${x.src.startsWith('https://') ? esc(x.src) : url(x.src)}">${esc(x.proof)} ${x.src.startsWith('https://')?'↗':'→'}</a>
+    </article>`).join('');
+  const latest = select(cases,['supervisor-auth-sync','guest-cluster-api-etcd-san-mismatch','avi-npl-reconciliation']);
+  const units = site.clusterRoles;
   const main = `
-<section class="hero">
-  <div class="hero-copy">
-    <p class="eyebrow">${esc(site.role.toUpperCase())}</p>
+<section class="intro-band">
+  <div>
+    <p class="eyebrow">${esc(site.nameKo)} &nbsp; / &nbsp; ${esc(site.name)}</p>
     <h1>${esc(site.role)}</h1>
-    <p class="hero-meta">${esc(site.name)} · ${esc(site.nameKo)} — ${esc(site.roleSecondary)}</p>
-    <p class="hero-lead">${inline(site.tagline)}</p>
-    ${site.heroSecondary ? `<p class="hero-intro">${inline(site.heroSecondary)}</p>` : ''}
-    <ul class="tags hero-tags">${site.coreTechnologies.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-    <p class="cta">
-      <a class="cta-primary" href="${url('projects/')}">프로젝트 보기</a>
-      <a class="cta-secondary" href="${url('troubleshooting/')}">장애 분석 읽기</a>
-      <a href="${esc(site.contact.github)}">GitHub</a>
-    </p>
-    ${availability}
+    <p class="scope-head">${esc(site.tagline)}</p>
+    <p class="scope-note">${esc(site.heroSecondary)}</p>
+    <p class="cta">${site.codeLinks.map(([label,href],i)=>`<a class="${i?'cta-secondary':'cta-primary'}" href="${esc(href)}">${esc(label)} ↗</a>`).join('')}<a href="${url('experience/')}">경력 보기 →</a></p>
   </div>
-  ${heroFigure}
+  <figure class="cluster-chart">
+    <figcaption>클러스터 구성 <span>역할별 집계</span></figcaption>
+    ${units.map(({label:name,role,count})=>`<div class="cluster-row"><strong>${name}</strong><span>${role}</span><b>${count}개</b></div><div aria-hidden="true" class="nodes">${'<i></i>'.repeat(count)}</div>`).join('')}
+    <a href="${url('projects/enterprise-multitenant-kubernetes-platform/')}">망분리 환경 구축 과정 보기 →</a>
+  </figure>
 </section>
-<section class="stats">${highlights}</section>
-${readingGuide}
-<section class="home-section">
-  <div class="section-kicker"><h2>Core Expertise / 핵심 역량</h2></div>
-  <div class="skills">${site.skills.map((g) => `<div class="skill-group"><h3>${esc(g.group)}</h3>${tags(g.items)}</div>`).join('')}</div>
+<section class="collection">
+  <h2>${esc(site.readingGuide.title)}</h2>
+  <div class="sample-grid">${guide}</div>
 </section>
-<section class="home-section">
-  <div class="section-kicker"><h2>주요 프로젝트 / Selected Engineering Work</h2></div>
-  <div class="card-grid">${featuredProjects}</div>
-  <p class="more"><a href="${url('projects/')}">모든 프로젝트 보기 →</a></p>
+<section class="collection">
+  <div class="section-kicker"><h2>장애 분석과 검증</h2><a href="${url('troubleshooting/')}">모두 보기 →</a></div>
+  ${latest.map(c=>`<a class="case-line" href="${url('troubleshooting/'+c.slug+'/')}"><span>${esc(c.date)}<small class="case-state">${c.card.kind==='운영 검증 전'?'운영 검증 전':'복구 완료'}</small></span><div><h3>${esc(c.card.headline)}</h3><p>${esc(c.card.evidence)}</p></div><b aria-hidden="true">→</b></a>`).join('')}
 </section>
-<section class="home-section rca-section">
-  <div class="section-kicker"><h2>장애 분석 / Troubleshooting Highlights</h2></div>
-  <p class="section-lead">서로 다른 계층에서 원인을 찾은 사례 세 개입니다. 나머지는 Casebook에 있습니다.</p>
-  <div class="card-grid card-grid-3">${featuredCases}</div>
-  <p class="more"><a href="${url('troubleshooting/')}">모든 사례 보기 →</a></p>
+<section class="collection">
+  <div class="section-kicker"><h2>플랫폼 설계와 변경</h2><a href="${url('projects/')}">모두 보기 →</a></div>
+  <div class="card-grid">${select(projects,['avi-ako-ingress-migration','gitops-volume-review','sealed-secret-recovery','vks-dns-migration']).map(projectCard).join('')}</div>
 </section>
-<section class="home-section">
-  <div class="section-kicker"><h2>Operations Toolkit · 운영 자동화</h2></div>
-  <p class="section-lead">운영하다 같은 확인을 반복하게 되면 다음부터는 사람이 다시 하지 않도록 도구로 만들었습니다.</p>
-  <ul class="index-list tool-list">${homeTools}</ul>
-  <p class="more"><a href="${url('tools/')}">운영 도구 전체 보기 →</a></p>
+<section class="lab-strip">
+  <p class="eyebrow">개인 실습 &nbsp; / &nbsp; 2026.12</p>
+  <h2>준비되지 않은 새 버전이 요청을 받을까?</h2>
+  <p>로컬 kind에서 배포가 멈춘 동안 보낸 요청 20건은 모두 기존 버전이 처리했습니다. Terraform으로는 AWS 모의 공급자를 사용해 네트워크 테스트 2건을 통과했습니다.</p>
+  <a href="${url('practices/#iac-study')}">실험 조건과 관찰 기록 보기 →</a>
 </section>
-${platformScope}
-<section class="home-section resume-snapshot">
-  <div class="section-kicker"><h2>경력 요약 / Experience</h2></div>
-  ${field('Profile / 소개', para(site.resume.summary))}
-  ${field('Experience / 경력', `<p class="entry-meta"><strong>${esc(experience.positions[0].company)}</strong> · ${esc(experience.positions[0].role)} · ${esc(experience.positions[0].period)}</p>${bullets(experience.positions[0].responsibilities.slice(0, 5))}<p class="more"><a href="${url('experience/')}">상세 경력 보기</a></p>`)}
-</section>
-<section class="home-section">
-  <div class="section-kicker"><h2>Practices · 운영·검증</h2></div>
-  <ul class="index-list">${practices.map((p) => `<li><a href="${url('practices/#' + p.slug)}"><span class="idx-cat">${esc(p.label)}</span><span class="idx-title">${esc(p.title)}</span></a></li>`).join('')}</ul>
-  <p class="more"><a href="${url('practices/')}">Practices 전체 보기</a></p>
-</section>
-<section class="home-section">
-  <div class="section-kicker"><h2>Education · Certification · Contact</h2></div>
-  ${field('Certification / 자격', `<ul class="bullets">${experience.certifications.map((c) => `<li>${esc(c.name)} · ${esc(c.date)}</li>`).join('')}</ul><p class="more"><a href="${url('experience/')}">Education 전체 보기</a></p>`)}
-  ${field('Contact / 연락처', `<ul class="bullets"><li>GitHub · <a href="${esc(site.contact.github)}">${esc(site.contact.github)}</a></li></ul>`)}
+<section class="collection">
+  <div class="section-kicker"><h2>경력</h2><a href="${url('experience/')}">주요 역할 보기 →</a></div>
+  ${experience.positions.map(p=>`<div class="role-line"><strong>${esc(p.company)}</strong><span>${esc(p.period)}</span><div>${esc(p.role)}</div></div>`).join('')}
+  <p class="scope-note">${esc(experience.positions[0].companyNote)}</p>
 </section>`;
-  page({ path: '', title: 'Home', main });
+  page({ path:'', title:'Home',main });
 }
+
 
 // Experience
 {
@@ -584,11 +513,11 @@ ${platformScope}
   ${p.companyNote ? `<p class="entry-meta">${inline(p.companyNote)}</p>` : ''}
   ${para(p.summary)}
   ${p.scale ? `<section class="platform-scope compact"><h3>${esc(p.scale.title)}</h3><p class="scope-lead">${inline(p.scale.lead)}</p>${bullets(p.scale.items)}${para(p.scale.note)}</section>` : ''}
-  <h3>Key responsibilities / 주요 역할</h3>
+  <h3>주요 역할</h3>
   ${bullets(p.responsibilities)}
-  <h3>Clients / 환경</h3>
+  <h3>프로젝트 환경</h3>
   ${para(p.clients)}
-  <h3>Representative projects / 대표 프로젝트</h3>
+  <h3>대표 프로젝트</h3>
   <ul class="index-list">${p.projectRefs
     .map((slug) => {
       const proj = projects.find((x) => x.slug === slug);
@@ -609,7 +538,7 @@ ${platformScope}
     .join('');
 
   const main = `
-<header class="page-head"><h1>Experience</h1><p>상세 내용은 각 프로젝트 페이지에 있습니다.</p></header>
+<header class="page-head"><h1>경력</h1><p>${esc(site.resume.summary)}</p></header>
 ${positions}
 ${field('Certification', `<ul class="bullets">${certs}</ul>`)}
 ${field('Education', `<ul class="bullets">${edu}</ul>`)}`;
@@ -624,7 +553,7 @@ ${field('Education', `<ul class="bullets">${edu}</ul>`)}`;
     path: 'projects/',
     title: 'Projects / 프로젝트',
     description: 'Production Kubernetes 플랫폼 구축·운영 프로젝트',
-    main: `<header class="page-head"><h1>Projects / 프로젝트</h1><p>실제 운영 환경에서 수행한 대표 프로젝트입니다. 무엇을 설치했는지보다 어떤 제약 아래에서 어떤 구조를 골랐는지를 적었습니다.</p></header>
+    main: `<header class="page-head"><h1>프로젝트</h1><p>운영 중인 시스템을 변경할 때 내린 결정과 적용 범위, 검증 결과를 정리했습니다.</p></header>
 <div class="card-grid">${list}</div>`,
   });
 
@@ -641,19 +570,22 @@ ${field('Education', `<ul class="bullets">${edu}</ul>`)}`;
   <p class="eyebrow">${esc(p.type)} · ${isNeedData(p.period) ? needTag(p.period) : esc(p.period)}</p>
   <h1>${esc(p.title)}</h1>
   <p class="lede">${inline(p.summary)}</p>
+  ${p.evidence_links?.length ? '<a class="jump-evidence" href="#evidence">관련 코드와 문서 보기 ↓</a>' : ''}
 </header>
 ${detailSections([
-  ['Context', paras(p.context)],
-  ['Problem', bullets(p.problem)],
-  ['Constraints', bullets(p.constraints)],
-  ['My role', bullets(p.role)],
+  ['Team / 협업 범위', p.team ? para(p.team) : ''],
+  ['Context / 배경', paras(p.context)],
+  ['Problem / 문제', bullets(p.problem)],
+  ['Constraints / 제약', bullets(p.constraints)],
+  ['My role / 담당 업무', bullets(p.role)],
   ['Architecture', archField(p.architecture)],
   ['My decisions / 내가 판단한 부분', notes(p.decisions)],
-  ['Implementation', bullets(p.implementation)],
+  ['Implementation / 구현', bullets(p.implementation)],
   ['Validation', bullets(p.validation)],
-  ['Outcome', bullets(p.outcome)],
+  ['Outcome / 결과', bullets(p.outcome)],
+  ['Reflection / 회고', p.reflection ? para(p.reflection) : ''],
   ['Tech stack', tags(p.technologies)],
-  ['Evidence', evidenceLinks(p.evidence_links)],
+  ['Evidence / 코드와 문서', evidenceLinks(p.evidence_links)],
   ['Related cases', related ? `<ul class="bullets">${related}</ul>` : ''],
   ['Repository', p.related_repository ? `<p><a href="https://github.com/${esc(site.githubUsername)}/${esc(p.related_repository)}">${esc(p.related_repository)}</a></p>` : ''],
 ])}
@@ -673,7 +605,7 @@ ${detailSections([
     path: 'troubleshooting/',
     title: 'Troubleshooting / 장애 분석',
     description: 'Kubernetes 운영 장애 분석 casebook',
-    main: `<header class="page-head"><h1>Troubleshooting Casebook</h1><p>운영 중 실제로 겪은 장애를 관측 → 가설 → 검증 → 제거 → 원인 순서로 정리했습니다. 처음부터 답을 알고 쓴 글이 아니라, 그때 어디를 헤맸는지도 남겼습니다. 순서는 시간순이 아니라 원인이 어느 계층에 있었는지를 기준으로 했습니다.</p></header>
+    main: `<header class="page-head"><h1>장애 분석</h1><p>증상에서 출발해 원인을 좁힌 근거와 복구 결과를 기록했습니다. 운영 적용을 기다리는 조치는 검증 범위를 별도로 표시했습니다.</p></header>
 <div class="card-grid card-grid-3">${list}</div>`,
   });
 
@@ -691,7 +623,6 @@ ${detailSections([
   ['Investigation / 조사', bullets(c.investigation)],
   ['Hypotheses / 가설', notes(c.hypotheses)],
   ['Evidence / 근거', bullets(c.evidence)],
-  ['Root Cause / 원인', para(c.root_cause)],
   ['Resolution / 조치', bullets(c.resolution)],
   ['Validation / 검증', bullets(c.validation)],
   ['Prevention / 재발 방지', bullets(c.prevention)],
@@ -716,6 +647,7 @@ ${detailSections([
   <h3>Environment / 환경</h3>${tags(l.environment)}
   <h3>Implementation / 구현</h3>${bullets(l.implementation)}
   <h3>Validation / 검증</h3>${bullets(l.validation)}
+  ${l.observations ? '<h3>실험 기록 발췌</h3><pre class="code"><code>'+esc(l.observations.join('\n'))+'</code></pre>' : ''}
   <h3>Lessons / 배운 점</h3>${bullets(l.lessons)}
   ${evidenceLinks(l.evidence_links)}${l.repository ? `<p class="more"><a href="https://github.com/${esc(site.githubUsername)}/${esc(l.repository.replace('CHANGE_ME', site.githubUsername))}">Repository</a></p>` : ''}
 </article>`
@@ -726,7 +658,7 @@ ${detailSections([
     path: 'practices/',
     title: 'Practices / 운영·검증',
     description: '운영 적용, 사전 검증, Self Study를 사실 관계에 따라 구분한 기록',
-    main: `<header class="page-head"><h1>Platform Practices / 운영·검증</h1><p>운영 환경에 실제 적용한 정책·기능, Production 반영 전 검증, Self Study를 같은 섹션에 모으되 각 항목의 라벨로 범위를 명확히 구분합니다.</p></header>
+    main: `<header class="page-head"><h1>실습과 검증</h1><p>각 항목에서 운영 적용, 사전 검증, 개인 실습을 구분했습니다.</p></header>
 ${items}`,
   });
 
@@ -736,7 +668,7 @@ ${items}`,
   mkdirSync(labsRedirectDir, { recursive: true });
   writeFileSync(
     join(labsRedirectDir, 'index.html'),
-    `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${esc(url('practices/'))}"><link rel="canonical" href="${esc(abs('practices/'))}"><title>Redirecting… · ${esc(site.name)}</title></head><body><p>이 페이지는 <a href="${esc(url('practices/'))}">Practices · 운영·검증</a>으로 이동했습니다.</p></body></html>`
+    `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${esc(url('practices/'))}"><link rel="canonical" href="${esc(abs('practices/'))}"><title>Redirecting… · ${esc(site.name)}</title></head><body><p>이 페이지는 <a href="${esc(url('practices/'))}">실습과 검증</a>으로 이동했습니다.</p></body></html>`
   );
 }
 
@@ -785,7 +717,8 @@ ${items}`,
   ${t.lead ? `<p class="lede">${inline(t.lead)}</p>` : ''}
   ${t.sourceStatus ? `<p class="evidence-status">${esc(t.sourceStatus)}</p>` : ''}
 </header>
-${field('반복되던 작업', para(t.problem) + (t.history ? para(t.history) : ''))}
+${t.sourceLinks ? '<nav class="source-menu" aria-label="코드와 문서">'+t.sourceLinks.map(([label, link])=>'<a href="'+esc(link)+'">'+esc(label)+' ↗</a>').join('')+'</nav>' : ''}
+${field('반복되던 작업' , para(t.problem) + (t.history ? para(t.history) : ''))}
 ${field('사용 흐름 / Workflow', figures(t.diagrams))}
 ${field('주요 기능 / What it does', bullets(t.whatItDoes) + chips(t.capabilities))}
 ${field('Example / 사용 예', codeBlock('', t.usage))}

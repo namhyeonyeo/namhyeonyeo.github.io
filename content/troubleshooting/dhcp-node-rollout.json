@@ -1,0 +1,56 @@
+{
+  "slug": "dhcp-node-rollout",
+  "order": 2.2,
+  "title": "임대 목록에 빈 주소가 있는데 노드가 IP를 받지 못한 이유",
+  "date": "노드 교체 작업",
+  "category": "Node lifecycle / DHCP",
+  "evidence_status": "원인 분석과 사전 점검 절차 · 실제 주소 제외",
+  "environment": [
+    "Kubernetes",
+    "DHCP",
+    "ARP",
+    "Linux"
+  ],
+  "symptoms": [
+    "노드 롤링 업데이트 중 신규 노드가 IP를 받지 못해 교체 작업이 중단됐습니다."
+  ],
+  "investigation": [
+    "DHCP 풀의 주소 범위를 확인하고 IP별 마지막 임대 상태와 만료 시각을 확인했습니다.",
+    "free 상태의 주소를 대상으로 ICMP·ARP 응답 여부를 살피고 Kubernetes Node의 InternalIP 목록과 대조했습니다."
+  ],
+  "hypotheses": [
+    {
+      "label": "임대가 끝나면 즉시 재사용할 수 있을까?",
+      "text": "임대 상태와 장비의 실제 주소 사용 여부는 별개입니다. 이미 노드가 사용하거나 네트워크에서 응답하는 주소는 후보에서 제외합니다."
+    }
+  ],
+  "evidence": [
+    "신규 노드가 임대받을 주소가 부족했습니다. 임대 파일의 free 항목 수만으로 안전하게 쓸 수 있는 주소 수를 판단할 수 없었습니다."
+  ],
+  "root_cause": "교체할 노드가 새로 받을 DHCP 주소가 부족했습니다. 임대 기록, 네트워크 응답과 실제 노드 목록을 함께 확인하는 절차를 만들었습니다.",
+  "resolution": [
+    "점검 결과를 사용 중인 주소와 추가 검토가 필요한 주소로 구분했습니다. 후보를 자동으로 반환하거나 재할당하지 않습니다."
+  ],
+  "validation": [
+    "ARP와 ICMP가 모두 무응답이어도 미사용으로 확정하지 않습니다. 같은 IP에 여러 MAC이 응답하면 재사용 검토를 멈춥니다."
+  ],
+  "prevention": [
+    "교체 전 신규 노드에 필요한 임대 여유를 점검합니다."
+  ],
+  "lessons": [
+    "[etcd 장애](/troubleshooting/guest-cluster-api-etcd-san-mismatch/)는 중복된 DHCP 경로에서 잘못된 주소를 받은 경우입니다. 이번에는 주소 자체를 받지 못했습니다."
+  ],
+  "evidence_links": [
+    {
+      "label": "임대 기록과 노드 IP 대조 절차",
+      "path": "evidence/07-operations-toolkit/docs/dhcp-ip-conflict-check.md"
+    }
+  ],
+  "card": {
+    "kind": "점검 절차",
+    "headline": "롤링 업데이트 중 신규 노드의 IP 할당 실패",
+    "symptom": "임대 파일에 free 주소가 보였지만 신규 노드가 주소를 받지 못했습니다.",
+    "domain": "DHCP 가용 주소",
+    "evidence": "임대 기록, ARP 응답과 노드 InternalIP 목록"
+  }
+}

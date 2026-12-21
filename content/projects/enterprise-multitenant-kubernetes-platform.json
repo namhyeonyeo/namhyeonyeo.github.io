@@ -1,11 +1,11 @@
 {
   "slug": "enterprise-multitenant-kubernetes-platform",
   "order": 4,
-  "title": "망분리 환경 Kubernetes 플랫폼 구축 / 7개 격리 네트워크에 같은 플랫폼 세우기",
+  "title": "7개 망분리 환경의 Kubernetes 플랫폼 표준화",
   "period": "2022.04 – 2022.12",
   "type": "PRODUCTION PROJECT",
   "team": "이테크시스템 플랫폼 담당 · 고객사 인프라팀 · 네트워크팀 협업 / 본인은 Kubernetes 플랫폼 구축과 컴포넌트 연동 담당",
-  "summary": "DMZ에 운영·개발/스테이징·DR, 내부에 운영·개발/스테이징·DR·샌드박스. 서로 통신하지 않는 7개 네트워크 위에 동일한 Kubernetes 플랫폼을 구축했습니다. Supervisor 7개와 게스트 18개, 확인된 워커 노드 66대+입니다. 클러스터를 세우는 것보다 Ingress·Registry·LoadBalancer·Storage를 환경마다 반복 가능한 형태로 묶는 것이 핵심이었습니다.",
+  "summary": "25개 클러스터를 관리·공통 서비스·업무 용도로 나눴습니다. 공통 서비스용 9개는 워커를 3대씩 두고, 업무용은 환경에 따라 규모를 조정했습니다.",
   "context": [
     "고객 보안 정책상 DMZ와 내부가 분리되고, 그 안에서도 운영·개발/스테이징·DR이 각각 다른 네트워크를 씁니다. 샌드박스는 내부에만 있고 나머지 여섯 개 어디와도 연결되지 않습니다.",
     "개발과 스테이징은 같은 네트워크를 쓰되 클러스터로 분리합니다. 따라서 그 환경에는 게스트 클러스터가 네 개(STG Shared/Workload, DEV Shared/Workload) 존재합니다.",
@@ -96,12 +96,14 @@
     "Trivy",
     "MinIO",
     "Dell PowerStore CSI",
-    "air-gapped installation"
+    "폐쇄망 설치"
   ],
   "related_cases": [
     "guest-cluster-api-etcd-san-mismatch",
-    "pv-attachment-node-provisioning",
+    "supervisor-upgrade-client-cert",
     "supervisor-auth-sync",
+    "dhcp-node-rollout",
+    "pv-attachment-node-provisioning",
     "supervisor-vip-upgrade"
   ],
   "related_repository": "",
