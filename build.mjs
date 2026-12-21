@@ -212,7 +212,7 @@ const diagramBody = (spec) => {
   diagramAssets.push(src);
   if (/\.svg$/i.test(src)) {
     const svg = inlineSvg(src);
-    if (svg) return `<div class="diagram-frame" role="img" aria-label="${esc(alt)}">${svg}</div>`;
+    if (svg) return `<div class="diagram-frame" role="${svg.includes('<a ') ? 'group' : 'img'}" aria-label="${esc(alt)}">${svg}</div>`;
     console.warn(`⚠ diagram asset missing: ${src}`);
   }
   return `<div class="diagram-frame"><img src="${url(src)}" alt="${esc(alt)}" loading="lazy"></div>`;
@@ -277,6 +277,7 @@ const projectCard = (p) => `
     <p class="card-kicker">${esc(p.type)}</p>
     <h3 class="card-title">${esc(p.title)}</h3>
     <p class="card-body">${esc(p.summary)}</p>
+    ${Array.isArray(p.outcome) && p.outcome[0] && !isNeedData(p.outcome[0]) ? `<p class="card-result"><span>결과</span>${esc(p.outcome[0])}</p>` : ''}
     <p class="card-meta">${isNeedData(p.period) ? needTag(p.period) : esc(p.period)}</p>
   </a>
 </article>`;
@@ -293,6 +294,22 @@ const caseCard = (c) => {
     ${card.evidence ? `<p class="card-evidence">Evidence · ${esc(card.evidence)}</p>` : ''}
   </a>
 </article>`;
+};
+
+// "projects/<slug>" style refs used by home sections. Unknown refs fail the
+// build so a renamed case can never leave a dead link on the home page.
+const REF_KIND = { projects: '프로젝트', troubleshooting: '장애 RCA', practices: '운영·검증', tools: '도구' };
+const resolveRef = (ref) => {
+  const [kind, slug] = ref.split('/');
+  const pool = { projects, troubleshooting: cases, practices, tools }[kind];
+  const item = pool && pool.find((x) => x.slug === slug);
+  if (!item) throw new Error(`unknown content ref: ${ref}`);
+  // Practices and non-featured tools have no page of their own; they live as
+  // anchored rows on their index page.
+  const anchored = kind === 'practices' || (kind === 'tools' && item.featured === false);
+  const href = anchored ? url(`${kind}/#${slug}`) : url(`${kind}/${slug}/`);
+  const title = (item.card && item.card.headline) || item.title || item.name;
+  return { href, title: title.split(' / ').pop(), kind: REF_KIND[kind] };
 };
 
 const evidenceLinks = (v) => !v || !v.length ? '' : `<ul class="bullets evidence-links">${v.map((e) => `<li><a href="${url(evidenceRoute(e.path))}">${esc(e.label)}</a></li>`).join('')}</ul>`;
@@ -334,8 +351,8 @@ const NAV = [
   ['경력', 'experience/'],
   ['프로젝트', 'projects/'],
   ['장애 분석', 'troubleshooting/'],
-  ['실습과 검증', 'practices/'],
-  ['운영 도구', 'tools/'],
+  ['운영·검증', 'practices/'],
+  ['자동화 도구', 'tools/'],
   ['소개', 'about/'],
 ];
 
@@ -400,8 +417,56 @@ ${main}
     <a href="${esc(site.contact.github)}">GitHub</a>
     ${site.contact.engineeringNotes ? `<a href="${esc(site.contact.engineeringNotes)}">Engineering Notes</a>` : ''}
   </p>
-  <p class="footer-note">고객사명과 실제 네트워크 주소는 공개하지 않습니다.</p>
+  <p class="footer-note">고객사명과 실제 네트워크 주소는 공개하지 않습니다. · <a href="${esc(site.contact.github)}/${esc(site.githubUsername)}.github.io/actions">빌드 및 검사 기록</a></p>
 </footer>
+<dialog id="diagram-viewer" class="diagram-viewer" aria-label="다이어그램 크게 보기">
+  <div class="viewer-bar"><span class="viewer-title"></span><button type="button" class="viewer-close" aria-label="닫기">닫기 ✕</button></div>
+  <div class="viewer-body"></div>
+</dialog>
+<script>(function(){
+  // Diagrams open full-size in a dialog. Links inside a diagram (the reference
+  // architecture) keep working: only clicks outside an <a> open the viewer.
+  var dlg = document.getElementById('diagram-viewer');
+  if (dlg && dlg.showModal) {
+    var body = dlg.querySelector('.viewer-body');
+    var title = dlg.querySelector('.viewer-title');
+    var open = function(frame){
+      body.innerHTML = '';
+      var fig = frame.closest('figure');
+      var label = fig && fig.querySelector('.diagram-tag, .arch-tag');
+      var heading = frame.closest('section')?.querySelector('h2');
+      title.textContent = label?.textContent || heading?.textContent || '다이어그램';
+      var copy = frame.firstElementChild.cloneNode(true);
+      // Keep the enlarged SVG's marker and clip-path references local to the dialog.
+      var ids = new Map();
+      copy.querySelectorAll('[id]').forEach(function(el){
+        ids.set(el.id, 'viewer-' + el.id);
+        el.id = ids.get(el.id);
+      });
+      if (ids.size) copy.querySelectorAll('*').forEach(function(el){
+        Array.from(el.attributes).forEach(function(attr){
+          if (attr.value.includes('url(#')) attr.value = attr.value.replace(/url[(]#([^)]+)[)]/g, function(all, id){
+            return ids.has(id) ? 'url(#' + ids.get(id) + ')' : all;
+          });
+        });
+      });
+      body.appendChild(copy);
+      body.scrollTo(0, 0);
+      dlg.showModal();
+    };
+    document.querySelectorAll('.diagram-frame').forEach(function(f){
+      if (!f.firstElementChild) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'zoom-btn'; b.textContent = '크게 보기 ⤢';
+      b.addEventListener('click', function(e){ e.stopPropagation(); open(f); });
+      f.classList.add('zoomable'); f.parentNode.insertBefore(b, f);
+      f.addEventListener('click', function(e){ if (!e.target.closest('a')) open(f); });
+    });
+    dlg.querySelector('.viewer-close').addEventListener('click', function(){ dlg.close(); });
+    dlg.addEventListener('close', function(){ body.replaceChildren(); });
+    dlg.addEventListener('click', function(e){ if (e.target === dlg) dlg.close(); });
+  }
+})();</script>
 <script>(function(){
   var root = document.documentElement;
   var btn = document.getElementById('theme-toggle');
@@ -458,11 +523,32 @@ ${main.includes('class="mermaid"') ? `<script type="module">import mermaid from 
       <a class="proof" href="${x.src.startsWith('https://') ? esc(x.src) : url(x.src)}">${esc(x.proof)} ${x.src.startsWith('https://')?'↗':'→'}</a>
     </article>`).join('');
   const latest = select(cases,['supervisor-auth-sync','guest-cluster-api-etcd-san-mismatch','avi-npl-reconciliation']);
+  const ra = site.referenceArchitecture;
+  const referenceArchitecture = ra ? `
+<section class="collection ref-arch">
+  <div class="section-kicker"><h2>${esc(ra.title)}</h2></div>
+  <p class="section-lead">${inline(ra.lead)}</p>
+  ${figure({ diagram: ra.diagram, alt: ra.alt, caption: ra.caption }, 'ref')}
+</section>` : '';
+
+  const em = site.evidenceMatrix;
+  const evidenceMatrix = em ? `
+<section class="collection evidence-matrix">
+  <div class="section-kicker"><h2>${esc(em.title)}</h2></div>
+  <p class="section-lead">${inline(em.lead)}</p>
+  <div class="matrix">${em.rows.map((r) => `
+    <div class="matrix-row">
+      <div class="matrix-area"><h3>${esc(r.area)}</h3><p>${esc(r.question)}</p></div>
+      <ul class="matrix-refs">${r.refs.map(resolveRef).map((x) => `<li><a href="${x.href}"><span class="ref-kind">${esc(x.kind)}</span>${esc(x.title)}</a></li>`).join('')}</ul>
+    </div>`).join('')}
+  </div>
+</section>` : '';
+
   const units = site.clusterRoles;
   const main = `
 <section class="intro-band">
   <div>
-    <p class="eyebrow">${esc(site.nameKo)} &nbsp; / &nbsp; ${esc(site.name)}</p>
+    <p class="eyebrow">${esc(site.nameKo)} &nbsp; / &nbsp; ${esc(site.name)} &nbsp; · &nbsp; ${esc(site.heroEyebrow)}</p>
     <h1>${esc(site.role)}</h1>
     <p class="scope-head">${esc(site.tagline)}</p>
     <p class="scope-note">${esc(site.heroSecondary)}</p>
@@ -478,6 +564,7 @@ ${main.includes('class="mermaid"') ? `<script type="module">import mermaid from 
   <h2>${esc(site.readingGuide.title)}</h2>
   <div class="sample-grid">${guide}</div>
 </section>
+${referenceArchitecture}
 <section class="collection">
   <div class="section-kicker"><h2>장애 분석과 검증</h2><a href="${url('troubleshooting/')}">모두 보기 →</a></div>
   ${latest.map(c=>`<a class="case-line" href="${url('troubleshooting/'+c.slug+'/')}"><span>${esc(c.date)}<small class="case-state">${c.card.kind==='운영 검증 전'?'운영 검증 전':'복구 완료'}</small></span><div><h3>${esc(c.card.headline)}</h3><p>${esc(c.card.evidence)}</p></div><b aria-hidden="true">→</b></a>`).join('')}
@@ -486,6 +573,7 @@ ${main.includes('class="mermaid"') ? `<script type="module">import mermaid from 
   <div class="section-kicker"><h2>플랫폼 설계와 변경</h2><a href="${url('projects/')}">모두 보기 →</a></div>
   <div class="card-grid">${select(projects,['avi-ako-ingress-migration','gitops-volume-review','sealed-secret-recovery','vks-dns-migration']).map(projectCard).join('')}</div>
 </section>
+${evidenceMatrix}
 <section class="lab-strip">
   <p class="eyebrow">개인 실습 &nbsp; / &nbsp; 2026.12</p>
   <h2>준비되지 않은 새 버전이 요청을 받을까?</h2>

@@ -24,7 +24,7 @@ body {
 a { color: var(--link); text-decoration: none; }
 a:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: .18em; }
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; border-radius: 2px; }
-code { font-family: var(--mono); font-size: .92em; color: var(--text); background: var(--surface-subtle); padding: .1em .32em; border-radius: 4px; }
+code { overflow-wrap: anywhere; font-family: var(--mono); font-size: .92em; color: var(--text); background: var(--surface-subtle); padding: .1em .32em; border-radius: 4px; }
 strong { color: var(--ink-strong); font-weight: 600; }
 
 .skip { position: absolute; left: -9999px; top: 0; }
@@ -159,13 +159,14 @@ main.wide { max-width: var(--content-max); }
 .field { display: grid; grid-template-columns: var(--gutter) minmax(0, 1fr); gap: 2.5rem; padding: 2.4rem 0; border-top: 1px solid var(--border); }
 .field:first-of-type { border-top: none; padding-top: 0; }
 .field > h2 { font-size: var(--text-xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin: .3rem 0 0; }
-.field-body { max-width: var(--measure); }
+.field-body { max-width: none; min-width: 0; }
+.field-body > p, .field-body > .notes { max-width: var(--measure); }
 .field-body > *:first-child { margin-top: 0; }
 .field-body > *:last-child { margin-bottom: 0; }
-.field-body p { margin: 0 0 1rem; color: var(--text-muted); }
+.field-body p { margin: 0 0 1rem; color: var(--text-muted); overflow-wrap: anywhere; }
 
 .bullets { margin: 0; padding-left: 1.15rem; max-width: var(--measure); }
-.bullets li { margin-bottom: .5rem; color: var(--text-muted); }
+.bullets li { margin-bottom: .5rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .bullets li::marker { color: var(--accent); }
 .notes { display: grid; gap: 1rem; max-width: var(--measure); }
 .note { background: var(--note-bg); border-left: 3px solid var(--note-border); padding: 1rem 1.15rem; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
@@ -333,6 +334,41 @@ main.wide { max-width: var(--content-max); }
    sideways instead of the figure becoming unreadable. The page itself never
    scrolls: the overflow is on the frame. */
 .diagram-frame svg { min-width: 640px; }
+.diagram-ref .diagram-frame svg { min-width: 980px; }
+
+/* zoom: every inlined diagram opens full-size in a <dialog> */
+.zoom-btn {
+  display: block; margin: 0 0 .45rem auto; padding: .3rem .65rem;
+  font: 500 var(--text-xs)/1.4 var(--sans); color: var(--text-muted);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer;
+}
+.zoom-btn:hover { color: var(--accent); border-color: var(--accent); }
+.diagram-frame.zoomable { cursor: zoom-in; }
+.diagram-viewer {
+  width: min(96vw, 1680px); max-width: none; height: 92vh; max-height: none; padding: 0;
+  border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--text);
+}
+.diagram-viewer::backdrop { background: rgba(8, 15, 25, .62); }
+.viewer-bar { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 1rem; border-bottom: 1px solid var(--border); background: var(--surface); }
+.viewer-title { font-size: var(--text-sm); font-weight: 600; color: var(--ink-strong); }
+.viewer-close { font: 500 var(--text-xs)/1 var(--sans); padding: .5rem .8rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-subtle); color: var(--text); cursor: pointer; }
+.viewer-body { padding: 1.25rem; overflow: auto; height: calc(92vh - 3.2rem); }
+.viewer-body svg { display: block; width: 100%; min-width: 1100px; height: auto; }
+
+/* project card: the first outcome line, so results are visible before the click */
+.card-result { margin: .2rem 0 0; padding: .65rem .75rem; font-size: var(--text-xs); line-height: 1.6; color: var(--text); background: var(--note-bg); border-left: 2px solid var(--accent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.card-result span { display: block; font-weight: 600; letter-spacing: .06em; color: var(--accent); margin-bottom: .1rem; }
+
+/* evidence matrix: competency → cases that prove it */
+.matrix { border-top: 1px solid var(--border); }
+.matrix-row { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 1.5rem 2.5rem; padding: 1.25rem 0; border-bottom: 1px solid var(--border); }
+.matrix-area h3 { margin: 0 0 .3rem; font-size: var(--text-base); font-weight: 600; color: var(--ink-strong); }
+.matrix-area p { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
+.matrix-refs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .5rem; }
+.matrix-refs a { display: block; height: 100%; padding: .6rem .8rem; font-size: var(--text-sm); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.matrix-refs a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.ref-kind { display: block; font-size: .72rem; font-weight: 600; letter-spacing: .05em; color: var(--muted); margin-bottom: .1rem; }
 .diagram-label { margin: 0 0 .55rem; }
 .diagram-tag {
   font-size: var(--text-xs); font-weight: 600; letter-spacing: .07em;
@@ -342,10 +378,10 @@ main.wide { max-width: var(--content-max); }
 
 /* AS-IS / TO-BE and data-flow diagrams. AS-IS stays neutral, TO-BE and
    data-flow carry the accent, so the change is readable at a glance. */
-.arch-compare.arch-stacked { grid-template-columns: 1fr; max-width: none; }
+.arch-compare.arch-stacked { grid-template-columns: minmax(0, 1fr); max-width: none; }
 .arch-panel .diagram-frame { border: 0; padding: .4rem 0 0; background: none; }
-.arch-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin: 0 0 1.25rem; }
-.arch-compare.arch-single { grid-template-columns: 1fr; max-width: none; }
+.arch-compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; margin: 0 0 1.25rem; }
+.arch-compare.arch-single { grid-template-columns: minmax(0, 1fr); max-width: none; }
 .arch-panel { margin: 0; padding: 1.1rem 1.1rem 1.3rem; border: 1px solid var(--border); border-top: 3px solid var(--muted); border-radius: var(--radius-sm); background: var(--surface); }
 .arch-panel .mermaid { margin: .6rem 0 0; padding: 1rem .6rem; }
 .arch-panel.arch-to-be, .arch-panel.arch-flow { border-top-color: var(--accent); }
@@ -416,14 +452,17 @@ footer p { margin: 0 0 .45rem; }
   .nav-toggle { display: inline-flex; }
   main { padding: 2.75rem 1.25rem 4.5rem; }
   .stats { grid-template-columns: repeat(2, 1fr); }
-  .field { grid-template-columns: 1fr; gap: .8rem; padding: 2rem 0; }
+  /* minmax(0,…) — a plain 1fr track grows to the 640px diagram floor and the
+     whole page scrolls sideways on phones. */
+  .field { grid-template-columns: minmax(0, 1fr); gap: .8rem; padding: 2rem 0; }
   .field > h2 { margin: 0; color: var(--accent); }
   .scope-counts { grid-template-columns: repeat(2, 1fr); }
   .scope-count:nth-child(2) { border-right: 0; }
   .scope-count:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
   .scope-grid { grid-template-columns: 1fr; }
   .reading-guide-list { grid-template-columns: 1fr; }
-  .arch-compare { grid-template-columns: 1fr; }
+  .arch-compare { grid-template-columns: minmax(0, 1fr); }
+  .matrix-row { grid-template-columns: 1fr; gap: .8rem; }
   .tool-card { padding: 1.35rem 1.25rem 1.5rem; }
   .util-name { white-space: normal; }
 }
@@ -467,7 +506,8 @@ footer p { margin: 0 0 .45rem; }
   .hero { grid-template-columns: 1fr; }
   .field { grid-template-columns: 150px 1fr; }
   .card { break-inside: avoid; box-shadow: none; }
-  .diagram-frame svg { min-width: 0; }
+  .diagram-frame svg, .diagram-ref .diagram-frame svg { min-width: 0; }
+  .zoom-btn, .diagram-viewer { display: none !important; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-family: var(--mono); font-size: .7em; color: var(--muted); }
   .code, .diagram, .mermaid, blockquote, .tool-card { break-inside: avoid; }
   .platform-scope, .home-section, .entry, .field { break-inside: avoid-page; }

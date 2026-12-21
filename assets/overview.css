@@ -61,6 +61,23 @@
 }
 .entry[id]{scroll-margin-top:6rem}
 .overview a:focus-visible,.source-menu a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.viewer-close{flex:none;min-height:40px}
+.diagram-viewer[open]{display:flex;flex-direction:column}
+.viewer-bar{flex:none}
+.viewer-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewer-body{height:auto;min-height:0}
+@media(max-width:1070px){
+  .diagram-ref .zoom-btn{display:inline-block;margin:0 0 .65rem}
+  .diagram-ref:before{content:"좌우로 밀어 전체 보기";display:inline-block;font-size:.84rem;color:var(--text-muted);margin-right:1rem}
+}
+@media(min-width:861px) and (max-width:1000px){
+  .masthead-inner{gap:.4rem;padding-inline:1rem}
+  .masthead nav a{padding-inline:.32rem}
+  .masthead .theme-toggle-text,.masthead .wordmark-role{display:none}
+}
+@media(max-width:360px){
+  .masthead .header-cta{display:none}
+}
 @media(max-width:900px){
 .intro-band{gap:1.6rem;grid-template-columns:1fr 1fr}
 .cluster-chart{padding:1.4rem}
