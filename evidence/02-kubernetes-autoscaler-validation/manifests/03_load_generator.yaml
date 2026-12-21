@@ -201,7 +201,7 @@ spec:
 
 # ──────────────────────────────────────────
 # [모니터링 명령어 요약]
-# 
+#
 # 부하 생성기 상태:
 #   kubectl get jobs -n autoscale-test -w
 #   kubectl get pods -n autoscale-test -l component=load-generator

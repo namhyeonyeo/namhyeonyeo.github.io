@@ -277,6 +277,7 @@ const projectCard = (p) => `
     <p class="card-kicker">${esc(p.type)}</p>
     <h3 class="card-title">${esc(p.title)}</h3>
     <p class="card-body">${esc(p.summary)}</p>
+    ${Array.isArray(p.outcome) && p.outcome[0] && !isNeedData(p.outcome[0]) ? `<p class="card-result"><span>결과</span>${esc(p.outcome[0])}</p>` : ''}
     <p class="card-meta">${isNeedData(p.period) ? needTag(p.period) : esc(p.period)}</p>
   </a>
 </article>`;
@@ -293,6 +294,22 @@ const caseCard = (c) => {
     ${card.evidence ? `<p class="card-evidence">Evidence · ${esc(card.evidence)}</p>` : ''}
   </a>
 </article>`;
+};
+
+// "projects/<slug>" style refs used by home sections. Unknown refs fail the
+// build so a renamed case can never leave a dead link on the home page.
+const REF_KIND = { projects: '프로젝트', troubleshooting: '장애 RCA', practices: '운영·검증', tools: '도구' };
+const resolveRef = (ref) => {
+  const [kind, slug] = ref.split('/');
+  const pool = { projects, troubleshooting: cases, practices, tools }[kind];
+  const item = pool && pool.find((x) => x.slug === slug);
+  if (!item) throw new Error(`unknown content ref: ${ref}`);
+  // Practices and non-featured tools have no page of their own; they live as
+  // anchored rows on their index page.
+  const anchored = kind === 'practices' || (kind === 'tools' && item.featured === false);
+  const href = anchored ? url(`${kind}/#${slug}`) : url(`${kind}/${slug}/`);
+  const title = (item.card && item.card.headline) || item.title || item.name;
+  return { href, title: title.split(' / ').pop(), kind: REF_KIND[kind] };
 };
 
 const evidenceLinks = (v) => !v || !v.length ? '' : `<ul class="bullets evidence-links">${v.map((e) => `<li><a href="${url(evidenceRoute(e.path))}">${esc(e.label)}</a></li>`).join('')}</ul>`;
@@ -330,13 +347,15 @@ const detailSections = (pairs) => {
 };
 
 const NAV = [
-  ['Home', ''],
-  ['Experience · 경력', 'experience/'],
-  ['Projects · 프로젝트', 'projects/'],
-  ['Troubleshooting · 장애 분석', 'troubleshooting/'],
-  ['Practices · 운영·검증', 'practices/'],
-  ['Toolkit · 운영 자동화', 'tools/'],
-  ['About · 소개', 'about/'],
+  // Short labels keep the bar on one line at desktop widths; the Korean
+  // label is what the reader scans, the English one lives in page titles.
+  ['홈', ''],
+  ['경력', 'experience/'],
+  ['프로젝트', 'projects/'],
+  ['장애 분석', 'troubleshooting/'],
+  ['운영·검증', 'practices/'],
+  ['자동화 도구', 'tools/'],
+  ['소개', 'about/'],
 ];
 
 const pages = [];
@@ -399,8 +418,39 @@ ${main}
     <a href="${esc(site.contact.github)}">GitHub</a>
     ${site.contact.engineeringNotes ? `<a href="${esc(site.contact.engineeringNotes)}">Engineering Notes</a>` : ''}
   </p>
-  <p class="footer-note">Production 사례의 고객사 정보와 네트워크 식별자는 모두 제거했습니다.</p>
+  <p class="footer-note">Production 사례의 고객사 정보와 네트워크 식별자는 모두 제거했습니다. 배포 전 CI가 내부 링크, 민감 정보 패턴, evidence 스크립트·매니페스트를 검사합니다 · <a href="${esc(site.contact.github)}/${esc(site.githubUsername)}.github.io/actions">빌드 기록</a></p>
 </footer>
+<dialog id="diagram-viewer" class="diagram-viewer" aria-label="다이어그램 크게 보기">
+  <div class="viewer-bar"><span class="viewer-title"></span><button type="button" class="viewer-close" aria-label="닫기">닫기 ✕</button></div>
+  <div class="viewer-body"></div>
+</dialog>
+<script>(function(){
+  // Diagrams open full-size in a dialog. Links inside a diagram (the reference
+  // architecture) keep working: only clicks outside an <a> open the viewer.
+  var dlg = document.getElementById('diagram-viewer');
+  if (dlg && dlg.showModal) {
+    var body = dlg.querySelector('.viewer-body');
+    var title = dlg.querySelector('.viewer-title');
+    var open = function(frame){
+      body.innerHTML = '';
+      var fig = frame.closest('figure');
+      var label = fig && fig.querySelector('.diagram-tag, .arch-tag');
+      title.textContent = (label && label.textContent) || frame.getAttribute('aria-label') || '다이어그램';
+      body.appendChild(frame.firstElementChild.cloneNode(true));
+      dlg.showModal();
+    };
+    document.querySelectorAll('.diagram-frame').forEach(function(f){
+      if (!f.firstElementChild) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'zoom-btn'; b.textContent = '크게 보기 ⤢';
+      b.addEventListener('click', function(e){ e.stopPropagation(); open(f); });
+      f.classList.add('zoomable'); f.parentNode.insertBefore(b, f);
+      f.addEventListener('click', function(e){ if (!e.target.closest('a')) open(f); });
+    });
+    dlg.querySelector('.viewer-close').addEventListener('click', function(){ dlg.close(); });
+    dlg.addEventListener('click', function(e){ if (e.target === dlg) dlg.close(); });
+  }
+})();</script>
 <script>(function(){
   var root = document.documentElement;
   var btn = document.getElementById('theme-toggle');
@@ -505,6 +555,27 @@ ${main.includes('class="mermaid"') ? `<script type="module">import mermaid from 
     ${figure(site.platformStack, 'hero')}
   </div>` : '';
 
+  const ra = site.referenceArchitecture;
+  const referenceArchitecture = ra ? `
+<section class="home-section ref-arch">
+  <div class="section-kicker"><h2>${esc(ra.title)}</h2></div>
+  <p class="section-lead">${inline(ra.lead)}</p>
+  ${figure({ diagram: ra.diagram, alt: ra.alt, caption: ra.caption }, 'ref')}
+</section>` : '';
+
+  const em = site.evidenceMatrix;
+  const evidenceMatrix = em ? `
+<section class="home-section evidence-matrix">
+  <div class="section-kicker"><h2>${esc(em.title)}</h2></div>
+  <p class="section-lead">${inline(em.lead)}</p>
+  <div class="matrix">${em.rows.map((r) => `
+    <div class="matrix-row">
+      <div class="matrix-area"><h3>${esc(r.area)}</h3><p>${esc(r.question)}</p></div>
+      <ul class="matrix-refs">${r.refs.map(resolveRef).map((x) => `<li><a href="${x.href}"><span class="ref-kind">${esc(x.kind)}</span>${esc(x.title)}</a></li>`).join('')}</ul>
+    </div>`).join('')}
+  </div>
+</section>` : '';
+
   const readingGuide = site.readingGuide ? `
 <section class="reading-guide">
   <h2>${esc(site.readingGuide.title)}</h2>
@@ -515,7 +586,7 @@ ${main.includes('class="mermaid"') ? `<script type="module">import mermaid from 
   const main = `
 <section class="hero">
   <div class="hero-copy">
-    <p class="eyebrow">${esc(site.role.toUpperCase())}</p>
+    <p class="eyebrow">${esc(site.heroEyebrow || site.role.toUpperCase())}</p>
     <h1>${esc(site.role)}</h1>
     <p class="hero-meta">${esc(site.name)} · ${esc(site.nameKo)} — ${esc(site.roleSecondary)}</p>
     <p class="hero-lead">${inline(site.tagline)}</p>
@@ -532,6 +603,8 @@ ${main.includes('class="mermaid"') ? `<script type="module">import mermaid from 
 </section>
 <section class="stats">${highlights}</section>
 ${readingGuide}
+${referenceArchitecture}
+${evidenceMatrix}
 <section class="home-section">
   <div class="section-kicker"><h2>Core Expertise / 핵심 역량</h2></div>
   <div class="skills">${site.skills.map((g) => `<div class="skill-group"><h3>${esc(g.group)}</h3>${tags(g.items)}</div>`).join('')}</div>

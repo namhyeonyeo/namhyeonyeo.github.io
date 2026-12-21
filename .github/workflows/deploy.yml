@@ -24,6 +24,14 @@ jobs:
           node-version: '20'
       - name: Build site
         run: node build.mjs
+      # Same gates as quality.yml: a broken link or a leaked identifier blocks
+      # the publish instead of being found after it.
+      - name: Internal links and anchors
+        run: node scripts/check-links.mjs
+      - name: Sensitive data guard
+        env:
+          SENSITIVE_TERMS: ${{ secrets.SENSITIVE_TERMS }}
+        run: node scripts/check-sensitive.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

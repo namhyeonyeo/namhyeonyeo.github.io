@@ -1,0 +1,78 @@
+name: Quality gates
+
+# Runs on every PR and push, and weekly so the external link check catches
+# rot even when nothing is committed. deploy.yml runs the same fast checks
+# again before publishing, so a red gate can never reach the live site.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 21 * * 0'   # Mon 06:17 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Build · internal links · sensitive data
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build
+        run: node build.mjs
+      - name: Internal links and anchors
+        run: node scripts/check-links.mjs
+      - name: Sensitive data guard
+        env:
+          # newline-separated customer identifiers, kept out of the public repo
+          SENSITIVE_TERMS: ${{ secrets.SENSITIVE_TERMS }}
+        run: node scripts/check-sensitive.mjs
+      - name: Diagram source is in sync with the published SVG
+        run: |
+          python3 assets/diagrams/src/reference-architecture.py
+          git diff --exit-code -- assets/diagrams/home/reference-architecture.svg
+
+  evidence:
+    name: Evidence scripts and manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: find evidence -name '*.sh' -print0 | xargs -0 shellcheck -S warning
+      - name: Script tests (synthetic data)
+        run: |
+          for t in $(find evidence -name 'test_*.sh'); do
+            echo "::group::$t"; bash "$t"; echo "::endgroup::"
+          done
+      - name: yamllint
+        run: |
+          pip install --quiet yamllint
+          find evidence \( -name '*.yaml' -o -name '*.yml' \) -print0 \
+            | xargs -0 yamllint -d '{extends: relaxed, rules: {line-length: disable}}'
+
+  external-links:
+    name: External links (weekly)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node build.mjs
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --max-retries 2 --accept 200,206,429 --exclude-path dist/evidence 'dist/**/*.html'
+          fail: true
